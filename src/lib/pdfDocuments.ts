@@ -199,7 +199,8 @@ export function generateContractHtml(bundle: ContractBundle, options?: { isConce
        up as rainbow (blue/green/pink/purple) fringing behind every glyph once
        rasterised into the PDF. Grayscale AA blends glyphs with black/white only. */
     * { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
-    body { margin: 0; padding: 0; font-family: Arial, sans-serif; font-size: 10pt; color: #000; line-height: 1.5; }
+     html, body { background: #fff !important; }
+     body { margin: 0; padding: 0; font-family: Arial, sans-serif; font-size: 10pt; color: #000; line-height: 1.5; }
     h1 { font-size: 15pt; text-align: center; margin: 0 0 4px; page-break-inside: avoid; break-inside: avoid; }
     h2 { font-size: 11pt; text-align: center; margin: 0 0 6px; page-break-inside: avoid; break-inside: avoid; }
     .subtitle { text-align: center; font-size: 9pt; color: #444; margin-bottom: 20px; }
