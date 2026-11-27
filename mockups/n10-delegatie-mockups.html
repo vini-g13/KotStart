@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>N10 — Plaatsbeschrijving Delegatie Mockups</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { font-family: 'Bricolage Grotesque', system-ui, sans-serif; }
+  body {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #dbeafe 0%, #ede9fe 35%, #fce7f3 65%, #d1fae5 100%);
+    background-attachment: fixed;
+    padding: 24px;
+  }
+
+  .mockup-title {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #64748b;
+    margin-bottom: 12px;
+    margin-top: 48px;
+  }
+  .mockup-title:first-child { margin-top: 0; }
+
+  .phone-frame {
+    max-width: 390px;
+    margin: 0 auto 32px;
+    border-radius: 24px;
+    overflow: hidden;
+    background: rgba(255,255,255,0.55);
+    backdrop-filter: blur(40px);
+    -webkit-backdrop-filter: blur(40px);
+    border: 1px solid rgba(255,255,255,0.75);
+    box-shadow: 0 4px 28px rgba(0,0,0,0.07), inset 0 1px 0 rgba(255,255,255,0.95);
+  }
+
+  .card {
+    background: rgba(255,255,255,0.45);
+    backdrop-filter: blur(40px);
+    -webkit-backdrop-filter: blur(40px);
+    border: 1px solid rgba(255,255,255,0.70);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+
+  .card-inner {
+    background: rgba(255,255,255,0.60);
+    border: 1px solid rgba(255,255,255,0.80);
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-top: 12px;
+  }
+
+  .page-padding { padding: 20px; }
+
+  .label-xs {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #94a3b8;
+  }
+  .label-sm { font-size: 13px; font-weight: 600; color: #64748b; }
+  .text-bold { font-size: 14px; font-weight: 700; color: #0f172a; }
+  .text-sm { font-size: 13px; font-weight: 500; color: #64748b; }
+  .heading { font-size: 22px; font-weight: 700; color: #0f172a; margin-top: 4px; }
+
+  /* Radio buttons */
+  .radio-group { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+  .radio-option {
+    display: flex; gap: 12px; align-items: flex-start; cursor: pointer;
+    padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.80);
+    background: rgba(255,255,255,0.40); transition: all 0.15s;
+  }
+  .radio-option.selected {
+    background: rgba(99,102,241,0.06);
+    border-color: rgba(99,102,241,0.35);
+  }
+  .radio-circle {
+    width: 20px; height: 20px; border-radius: 50%; border: 2px solid #cbd5e1;
+    flex-shrink: 0; margin-top: 1px; display: flex; align-items: center; justify-content: center;
+  }
+  .radio-option.selected .radio-circle {
+    border-color: #6366f1; background: #6366f1;
+  }
+  .radio-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: white; display: none;
+  }
+  .radio-option.selected .radio-dot { display: block; }
+  .radio-label { font-size: 14px; font-weight: 700; color: #0f172a; }
+  .radio-desc { font-size: 12px; font-weight: 500; color: #64748b; margin-top: 2px; line-height: 1.4; }
+
+  /* Dashboard row */
+  .dashboard-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; border-bottom: 1px solid rgba(226,232,240,0.55);
+    transition: background 0.13s;
+  }
+  .dashboard-row:hover { background: rgba(255,255,255,0.50); }
+  .dashboard-row:nth-child(even) { background: rgba(255,255,255,0.30); }
+  .student-name { font-size: 14px; font-weight: 600; color: #0f172a; }
+  .room-number { font-size: 13px; font-weight: 500; color: #64748b; }
+  .status-label { font-size: 10px; font-weight: 600; color: #64748b; margin-top: 2px; }
+
+  .action-buttons { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+
+  /* S/V/E buttons */
+  .btn-action {
+    width: 36px; height: 36px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    position: relative; cursor: pointer;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.07);
+    transition: transform 0.1s;
+  }
+  .btn-action:active { transform: scale(0.95); }
+
+  /* S button states — all in green palette */
+  .btn-s-not-started {
+    background: rgba(240,253,244,0.80); border: 1px solid rgba(134,239,172,0.55);
+  }
+  .btn-s-not-started svg { color: #16a34a; }
+
+  .btn-s-waiting {
+    background: rgba(240,253,244,0.80); border: 1px solid rgba(134,239,172,0.55);
+  }
+  .btn-s-waiting svg { color: #16a34a; }
+
+  .btn-s-review {
+    background: repeating-linear-gradient(
+      -45deg,
+      rgba(240,253,244,0.95),
+      rgba(240,253,244,0.95) 2.5px,
+      rgba(74,222,128,0.30) 2.5px,
+      rgba(74,222,128,0.30) 5px
+    );
+    border: 1px solid rgba(134,239,172,0.55);
+  }
+  .btn-s-review svg { color: #16a34a; }
+
+  .btn-s-done {
+    background: #16a34a; border: 1px solid #16a34a;
+  }
+  .btn-s-done svg { color: rgba(255,255,255,0.95); }
+
+  /* V button */
+  .btn-v { background: rgba(239,246,255,0.80); border: 1px solid rgba(147,197,253,0.55); }
+  .btn-v svg { color: #3b82f6; }
+
+  /* E button */
+  .btn-e { background: rgba(250,245,255,0.80); border: 1px solid rgba(216,180,254,0.55); }
+  .btn-e svg { color: #9333ea; }
+
+  /* Badge */
+  .badge {
+    position: absolute; top: -5px; right: -5px;
+    width: 14px; height: 14px; border-radius: 50%;
+    color: white; font-size: 7px; font-weight: 900;
+    display: flex; align-items: center; justify-content: center;
+    border: 1.5px solid white;
+  }
+  .badge-s { background: linear-gradient(135deg, #4ade80, #15803d); }
+  .badge-e { background: linear-gradient(135deg, #c084fc, #7e22ce); }
+  .badge-hourglass { background: linear-gradient(135deg, #4ade80, #15803d); }
+  .badge-exclaim { background: linear-gradient(135deg, #4ade80, #15803d); }
+  .badge-check { background: linear-gradient(135deg, #4ade80, #15803d); }
+
+  /* Input */
+  .input-field {
+    width: 100%; border-radius: 10px; border: 1px solid rgba(255,255,255,0.90);
+    background: white; padding: 10px 14px; font-size: 14px; font-weight: 600;
+    color: #0f172a; outline: none; font-family: inherit;
+  }
+  .input-field:focus { border-color: rgba(99,102,241,0.50); box-shadow: 0 0 0 3px rgba(99,102,241,0.12); }
+  .unit-label { font-size: 14px; font-weight: 700; color: #64748b; flex-shrink: 0; }
+  .input-row { display: flex; align-items: center; gap: 10px; }
+
+  /* Counter */
+  .counter { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 8px 0; }
+  .counter-btn {
+    width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.90);
+    background: rgba(255,255,255,0.70); display: flex; align-items: center; justify-content: center;
+    cursor: pointer; color: #475569;
+  }
+  .counter-value { font-size: 14px; font-weight: 700; color: #0f172a; min-width: 80px; text-align: center; }
+
+  /* Buttons */
+  .btn-primary {
+    width: 100%; padding: 14px; border-radius: 12px; border: none;
+    font-size: 14px; font-weight: 700; color: white; cursor: pointer;
+    background: linear-gradient(135deg, #6366f1, #4f46e5);
+    box-shadow: 0 3px 12px rgba(79,70,229,0.32), inset 0 1px 0 rgba(255,255,255,0.18);
+    font-family: inherit;
+  }
+  .btn-outline {
+    padding: 14px; border-radius: 12px; font-size: 14px; font-weight: 700;
+    cursor: pointer; font-family: inherit; flex: 1;
+  }
+  .btn-approve {
+    background: #16a34a; border: 1px solid #16a34a; color: white;
+    box-shadow: 0 3px 12px rgba(22,163,74,0.25);
+  }
+  .btn-reject {
+    background: white; border: 1px solid #fca5a5; color: #dc2626;
+  }
+
+  /* Condition chips */
+  .chip { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+  .chip-good { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+  .chip-moderate { background: #fef9c3; color: #854d0e; border: 1px solid #fef08a; }
+  .chip-bad { background: #fed7aa; color: #9a3412; border: 1px solid #fdba74; }
+  .chip-unusable { background: #fecaca; color: #991b1b; border: 1px solid #fca5a5; }
+
+  /* Condition buttons */
+  .condition-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .condition-btn {
+    height: 36px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.80);
+    background: rgba(255,255,255,0.60); font-size: 12px; font-weight: 700;
+    color: #64748b; cursor: pointer; font-family: inherit; transition: all 0.15s;
+  }
+  .condition-btn.active-good { background: #dcfce7; color: #166534; border-color: #86efac; }
+  .condition-btn.active-moderate { background: #fef9c3; color: #854d0e; border-color: #fde047; }
+
+  /* Stepper dots */
+  .step-dots { display: flex; gap: 8px; justify-content: center; margin: 16px 0; }
+  .step-dot { width: 8px; height: 8px; border-radius: 50%; background: #cbd5e1; }
+  .step-dot.active { background: #6366f1; width: 24px; border-radius: 4px; }
+
+  /* Photo grid */
+  .photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .photo-thumb {
+    aspect-ratio: 4/3; border-radius: 12px; overflow: hidden;
+    background: linear-gradient(135deg, #e2e8f0, #cbd5e1);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .photo-thumb svg { color: #94a3b8; }
+
+  /* Review item row */
+  .review-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 0; border-bottom: 1px solid rgba(241,245,249,0.60);
+  }
+  .review-row:last-child { border-bottom: none; }
+  .review-item-name { font-size: 13px; font-weight: 600; color: #334155; }
+
+  /* Section header */
+  .section-header {
+    font-size: 12px; font-weight: 700; color: #94a3b8; text-transform: uppercase;
+    letter-spacing: 0.05em; padding: 12px 0 8px; margin-top: 8px;
+    border-bottom: 1px solid rgba(226,232,240,0.40);
+  }
+
+  .meter-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 0; border-bottom: 1px solid rgba(241,245,249,0.50);
+  }
+  .meter-row:last-child { border-bottom: none; }
+  .meter-label { font-size: 13px; font-weight: 600; color: #334155; }
+  .meter-value { font-size: 13px; font-weight: 700; color: #0f172a; }
+
+  /* Success screen */
+  .success-icon {
+    width: 64px; height: 64px; border-radius: 50%;
+    background: linear-gradient(135deg, #4ade80, #16a34a);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 16px;
+  }
+
+  /* Link box */
+  .link-box {
+    background: rgba(241,245,249,0.70); border: 1px solid rgba(226,232,240,0.80);
+    border-radius: 10px; padding: 10px 14px; font-size: 12px; font-weight: 500;
+    color: #475569; word-break: break-all; line-height: 1.5;
+  }
+  .btn-copy {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 16px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.90);
+    background: rgba(255,255,255,0.70); font-size: 12px; font-weight: 700;
+    color: #475569; cursor: pointer; font-family: inherit; margin-top: 10px;
+  }
+
+  .check-icon { color: #16a34a; }
+
+  /* Legend */
+  .legend { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+  .legend-item { display: flex; align-items: center; gap: 12px; }
+  .legend-label { font-size: 12px; font-weight: 600; color: #475569; }
+
+  .divider { height: 1px; background: rgba(226,232,240,0.40); margin: 24px 0; }
+
+  .flex-between { display: flex; justify-content: space-between; align-items: center; }
+  .btn-secondary {
+    padding: 8px 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.90);
+    background: rgba(255,255,255,0.60); font-size: 12px; font-weight: 700;
+    color: #475569; cursor: pointer; font-family: inherit;
+  }
+
+  .bottom-bar {
+    display: flex; gap: 12px; padding: 16px 20px;
+    border-top: 1px solid rgba(255,255,255,0.65);
+    background: rgba(255,255,255,0.38);
+    backdrop-filter: blur(40px);
+  }
+  .btn-back {
+    flex: 1; padding: 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.90);
+    background: rgba(255,255,255,0.60); font-size: 14px; font-weight: 600;
+    color: #475569; cursor: pointer; font-family: inherit;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-next {
+    flex: 2; padding: 14px; border-radius: 12px; border: none;
+    background: linear-gradient(135deg, #6366f1, #4f46e5);
+    box-shadow: 0 3px 12px rgba(79,70,229,0.32);
+    font-size: 14px; font-weight: 700; color: white; cursor: pointer; font-family: inherit;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+
+  h2.mockup-section {
+    font-size: 18px; font-weight: 700; color: #1e293b;
+    text-align: center; margin-bottom: 4px;
+  }
+  p.mockup-desc {
+    font-size: 13px; font-weight: 500; color: #64748b;
+    text-align: center; margin-bottom: 20px;
+  }
+
+  .container { max-width: 440px; margin: 0 auto; }
+</style>
+</head>
+<body>
+<div class="container">
+
+<!-- ==================== 1. INSTELLINGEN ==================== -->
+<p class="mockup-title">1. Instellingen — Delegatie-toggle (per pand)</p>
+
+<div class="phone-frame">
+  <div class="page-padding">
+    <h1 class="heading" style="margin-bottom: 20px;">Instellingen</h1>
+
+    <div class="card">
+      <div class="flex-between">
+        <div>
+          <p class="label-xs">Plaatsbeschrijving</p>
+          <p class="text-bold" style="margin-top: 4px;">Residentie De Linde</p>
+        </div>
+        <button class="btn-secondary">Ander pand</button>
+      </div>
+
+      <!-- Delegation toggle -->
+      <div style="margin-top: 20px;">
+        <p class="text-bold">Plaatsbeschrijving invullen</p>
+        <div class="radio-group">
+          <div class="radio-option">
+            <div class="radio-circle"><div class="radio-dot"></div></div>
+            <div>
+              <div class="radio-label">Samen met student</div>
+              <div class="radio-desc">Verhuurder en student vullen de plaatsbeschrijving samen ter plaatse in.</div>
+            </div>
+          </div>
+          <div class="radio-option selected">
+            <div class="radio-circle"><div class="radio-dot"></div></div>
+            <div>
+              <div class="radio-label">Uitbesteden aan student</div>
+              <div class="radio-desc">Student vult zelfstandig in via een persoonlijke link. Meterstanden en sleutels vul je altijd zelf in.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Categories preview -->
+      <p class="label-xs">Categorieen</p>
+      <div class="card-inner" style="margin-top: 12px;">
+        <div class="flex-between">
+          <span class="text-bold">Keuken</span>
+          <span class="label-sm">7 items</span>
+        </div>
+      </div>
+      <div class="card-inner">
+        <div class="flex-between">
+          <span class="text-bold">Badkamer</span>
+          <span class="label-sm">7 items</span>
+        </div>
+      </div>
+      <div class="card-inner">
+        <div class="flex-between">
+          <span class="text-bold">Kamer</span>
+          <span class="label-sm">7 items</span>
+        </div>
+      </div>
+      <div class="card-inner" style="opacity: 0.5;">
+        <span class="label-sm">+ 2 meer</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 2. DASHBOARD ==================== -->
+<p class="mockup-title">2. Dashboard — S-knop in 4 staten</p>
+
+<div class="phone-frame">
+  <div style="padding: 16px 20px 8px;">
+    <p class="label-xs">Overzicht</p>
+    <p class="heading">Residentie De Linde</p>
+  </div>
+
+  <!-- Row: Niet gestart -->
+  <div class="dashboard-row">
+    <div style="flex: 1; min-width: 0;">
+      <p class="student-name">Noah De Smedt</p>
+      <p class="room-number">Kamer 04</p>
+    </div>
+    <div class="action-buttons">
+      <div class="btn-action btn-s-not-started">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+        <span class="badge badge-s">S</span>
+      </div>
+      <div class="btn-action btn-v">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="12" y1="14" x2="12" y2="18"/><line x1="10" y1="16" x2="14" y2="16"/></svg>
+      </div>
+      <div class="btn-action btn-e">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M9 14l2 2 4-4"/></svg>
+        <span class="badge badge-e">E</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row: Wacht op student (groen met zandloper badge) -->
+  <div class="dashboard-row">
+    <div style="flex: 1; min-width: 0;">
+      <p class="student-name">Emma Janssen</p>
+      <p class="room-number">Kamer 01</p>
+      <p class="status-label" style="color: #16a34a;">Wacht op student</p>
+    </div>
+    <div class="action-buttons">
+      <div class="btn-action btn-s-waiting">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+        <span class="badge badge-hourglass" style="width: 16px; height: 16px; top: -6px; right: -6px;">
+          <svg width="9" height="9" viewBox="0 0 14 14" fill="none" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="2" y1="1" x2="12" y2="1"/><line x1="2" y1="13" x2="12" y2="13"/><path d="M3 1 v3 c0 2 4 3 4 4 c0-1 4-2 4-4 v-3"/><path d="M3 13 v-3 c0-2 4-3 4-4 c0 1 4 2 4 4 v3"/></svg>
+        </span>
+      </div>
+      <div class="btn-action btn-v">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="12" y1="14" x2="12" y2="18"/><line x1="10" y1="16" x2="14" y2="16"/></svg>
+      </div>
+      <div class="btn-action btn-e">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M9 14l2 2 4-4"/></svg>
+        <span class="badge badge-e">E</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row: Ter goedkeuring (groen met uitroepteken badge) -->
+  <div class="dashboard-row">
+    <div style="flex: 1; min-width: 0;">
+      <p class="student-name">Liam Pieters</p>
+      <p class="room-number">Kamer 02</p>
+      <p class="status-label" style="color: #16a34a;">Ter goedkeuring</p>
+    </div>
+    <div class="action-buttons">
+      <div class="btn-action btn-s-review">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+        <span class="badge badge-exclaim">!</span>
+      </div>
+      <div class="btn-action btn-v">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="12" y1="14" x2="12" y2="18"/><line x1="10" y1="16" x2="14" y2="16"/></svg>
+      </div>
+      <div class="btn-action btn-e">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M9 14l2 2 4-4"/></svg>
+        <span class="badge badge-e">E</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row: Goedgekeurd (solid groen met vinkje badge) -->
+  <div class="dashboard-row">
+    <div style="flex: 1; min-width: 0;">
+      <p class="student-name">Sara Bogaert</p>
+      <p class="room-number">Kamer 03</p>
+    </div>
+    <div class="action-buttons">
+      <div class="btn-action btn-s-done">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+        <span class="badge badge-check">
+          <svg width="7" height="7" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="4" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>
+        </span>
+      </div>
+      <div class="btn-action btn-v">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="12" y1="14" x2="12" y2="18"/><line x1="10" y1="16" x2="14" y2="16"/></svg>
+      </div>
+      <div class="btn-action btn-e">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M9 14l2 2 4-4"/></svg>
+        <span class="badge badge-e">E</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Legend -->
+  <div style="padding: 16px 20px;">
+    <div class="legend">
+      <div class="legend-item">
+        <div class="btn-action btn-s-not-started" style="width: 28px; height: 28px; flex-shrink: 0; position: relative;">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+          <span class="badge badge-s" style="top: -4px; right: -4px; width: 12px; height: 12px; font-size: 6px;">S</span>
+        </div>
+        <span class="legend-label">Niet gestart</span>
+      </div>
+      <div class="legend-item">
+        <div class="btn-action btn-s-waiting" style="width: 28px; height: 28px; flex-shrink: 0; position: relative;">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+          <span class="badge badge-hourglass" style="top: -4px; right: -4px; width: 12px; height: 12px;">
+            <svg width="6" height="6" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"><path d="M5 4h14"/><path d="M5 20h14"/><path d="M7 4v3a5 5 0 0 0 5 5 5 5 0 0 0 5-5V4"/><path d="M7 20v-3a5 5 0 0 1 5-5 5 5 0 0 1 5 5v3"/></svg>
+          </span>
+        </div>
+        <span class="legend-label">Verstuurd -- wacht op student</span>
+      </div>
+      <div class="legend-item">
+        <div class="btn-action btn-s-review" style="width: 28px; height: 28px; flex-shrink: 0; position: relative;">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+          <span class="badge badge-exclaim" style="top: -4px; right: -4px; width: 12px; height: 12px; font-size: 7px;">!</span>
+        </div>
+        <span class="legend-label">Ter goedkeuring door verhuurder</span>
+      </div>
+      <div class="legend-item">
+        <div class="btn-action btn-s-done" style="width: 28px; height: 28px; flex-shrink: 0; position: relative;">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+          <span class="badge badge-check" style="top: -4px; right: -4px; width: 12px; height: 12px;">
+            <svg width="6" height="6" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="4" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>
+          </span>
+        </div>
+        <span class="legend-label">Goedgekeurd / afgerond</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 3. METERSTANDEN INVULLEN ==================== -->
+<p class="mockup-title">3. Verhuurder — Meterstanden en sleutels invullen</p>
+
+<div class="phone-frame">
+  <div class="page-padding">
+    <p class="label-xs">Plaatsbeschrijving</p>
+    <h1 class="heading">Meterstanden & Sleutels</h1>
+    <p class="text-sm" style="margin-top: 8px; line-height: 1.5;">Vul de meterstanden en het aantal sleutels in. Deze worden niet meegestuurd naar de student.</p>
+
+    <div class="card" style="margin-top: 20px;">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <p class="text-bold">Elektriciteitsmeter</p>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.5" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>
+      </div>
+      <div class="card-inner">
+        <div class="input-row">
+          <input class="input-field" type="text" value="1234" style="flex: 1;">
+          <span class="unit-label">kWh</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <p class="text-bold">Gasmeter</p>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.5" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>
+      </div>
+      <div class="card-inner">
+        <div class="input-row">
+          <input class="input-field" type="text" value="56" style="flex: 1;">
+          <span class="unit-label">m3</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <p class="text-bold">Watermeter</p>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.5" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>
+      </div>
+      <div class="card-inner">
+        <div class="input-row">
+          <input class="input-field" type="text" value="78" style="flex: 1;">
+          <span class="unit-label">m3</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <p class="text-bold">Sleutels</p>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.5" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>
+      </div>
+      <div class="card-inner">
+        <div class="counter">
+          <button class="counter-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+          <span class="counter-value">3 stuks</span>
+          <button class="counter-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-primary" style="margin-top: 8px;">Verstuur naar student</button>
+  </div>
+</div>
+
+<!-- ==================== 4. BEVESTIGING ==================== -->
+<p class="mockup-title">4. Bevestiging na versturen</p>
+
+<div class="phone-frame">
+  <div class="page-padding" style="text-align: center; padding-top: 48px; padding-bottom: 48px;">
+    <div class="success-icon">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>
+    </div>
+    <p class="heading" style="font-size: 18px;">Link verstuurd</p>
+    <p class="text-sm" style="margin-top: 8px; line-height: 1.5;">
+      E-mail verzonden naar<br>
+      <strong style="color: #0f172a;">emma.janssen@student.ugent.be</strong>
+    </p>
+    <p class="text-sm" style="margin-top: 4px;">Geldig tot: 20 juli 2026</p>
+
+    <div class="link-box" style="margin-top: 20px; text-align: left;">
+      https://kotstart.up.railway.app/inspection/student/a8f3e2b1-4c7d-4a9e-b5f1-2d3c4e5f6a7b
+    </div>
+    <button class="btn-copy">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+      Link kopieren
+    </button>
+
+    <button class="btn-primary" style="margin-top: 24px;">Terug naar dashboard</button>
+  </div>
+</div>
+
+<!-- ==================== 5. STUDENT PAGINA ==================== -->
+<p class="mockup-title">5. Student-pagina (publiek, geen login)</p>
+
+<div class="phone-frame">
+  <div style="padding: 20px; border-bottom: 1px solid rgba(255,255,255,0.65); background: rgba(255,255,255,0.38);">
+    <div class="step-dots">
+      <div class="step-dot active"></div>
+      <div class="step-dot"></div>
+      <div class="step-dot"></div>
+      <div class="step-dot"></div>
+      <div class="step-dot"></div>
+    </div>
+  </div>
+
+  <div class="page-padding">
+    <p class="label-xs">Plaatsbeschrijving</p>
+    <h1 class="heading">Keuken</h1>
+    <p class="text-sm" style="margin-top: 4px;">Residentie De Linde &mdash; Kamer 01</p>
+
+    <div class="card" style="margin-top: 16px;">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <p class="text-bold">Aanrecht</p>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.5" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>
+      </div>
+      <div class="condition-grid">
+        <button class="condition-btn active-good">Goed</button>
+        <button class="condition-btn">Matig</button>
+        <button class="condition-btn">Slecht</button>
+        <button class="condition-btn">Onbruikbaar</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <p class="text-bold">Gootsteen & kraan</p>
+      <div class="condition-grid">
+        <button class="condition-btn">Goed</button>
+        <button class="condition-btn active-moderate">Matig</button>
+        <button class="condition-btn">Slecht</button>
+        <button class="condition-btn">Onbruikbaar</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <p class="text-bold">Oven/kookplaat</p>
+      <div class="condition-grid">
+        <button class="condition-btn">Goed</button>
+        <button class="condition-btn">Matig</button>
+        <button class="condition-btn">Slecht</button>
+        <button class="condition-btn">Onbruikbaar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-bar">
+    <button class="btn-back">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12,19 5,12 12,5"/></svg>
+      Vorige
+    </button>
+    <button class="btn-next">
+      Volgende
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12,5 19,12 12,19"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- ==================== 6. STUDENT BEVESTIGING ==================== -->
+<p class="mockup-title">6. Student — Bevestiging na afronden</p>
+
+<div class="phone-frame">
+  <div class="page-padding" style="text-align: center; padding-top: 64px; padding-bottom: 64px;">
+    <div class="success-icon">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"><path d="M20 6L9 17l-5-5"/></svg>
+    </div>
+    <p class="heading" style="font-size: 18px;">Plaatsbeschrijving ingediend</p>
+    <p class="text-sm" style="margin-top: 12px; line-height: 1.6;">
+      Je verhuurder zal deze bekijken<br>en goedkeuren.
+    </p>
+    <p class="text-sm" style="margin-top: 16px;">Je kunt dit venster sluiten.</p>
+  </div>
+</div>
+
+<!-- ==================== 7. REVIEW SCHERM ==================== -->
+<p class="mockup-title">7. Verhuurder — Review-scherm</p>
+
+<div class="phone-frame">
+  <div class="page-padding">
+    <p class="label-xs">Plaatsbeschrijving</p>
+    <h1 class="heading">Ter goedkeuring</h1>
+    <p class="text-sm" style="margin-top: 4px;">Emma Janssen &mdash; Kamer 01</p>
+    <p class="text-sm">Ingevuld op 22 juni 2026</p>
+
+    <div class="card" style="margin-top: 20px;">
+      <p class="section-header" style="margin-top: 0;">Keuken</p>
+      <div class="review-row"><span class="review-item-name">Aanrecht</span> <span class="chip chip-good">Goed</span></div>
+      <div class="review-row"><span class="review-item-name">Gootsteen & kraan</span> <span class="chip chip-good">Goed</span></div>
+      <div class="review-row"><span class="review-item-name">Oven/kookplaat</span> <span class="chip chip-moderate">Matig</span></div>
+      <div class="review-row"><span class="review-item-name">Koelkast</span> <span class="chip chip-good">Goed</span></div>
+      <div class="review-row"><span class="review-item-name">Microgolf</span> <span class="chip chip-good">Goed</span></div>
+      <div class="review-row"><span class="review-item-name">Kasten</span> <span class="chip chip-good">Goed</span></div>
+      <div class="review-row"><span class="review-item-name">Vloer</span> <span class="chip chip-good">Goed</span></div>
+
+      <p class="section-header">Badkamer</p>
+      <div class="review-row"><span class="review-item-name">Wastafel & kraan</span> <span class="chip chip-good">Goed</span></div>
+      <div class="review-row">
+        <span class="review-item-name">Douche/bad</span>
+        <span style="display: flex; align-items: center; gap: 6px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="13" r="3"/><path d="M5 3l14 14"/></svg>
+          <span class="chip chip-bad">Slecht</span>
+        </span>
+      </div>
+      <div class="review-row"><span class="review-item-name">Toilet</span> <span class="chip chip-good">Goed</span></div>
+      <div class="review-row"><span class="review-item-name">Toiletbril</span> <span class="chip chip-good">Goed</span></div>
+      <div class="review-row"><span class="review-item-name">Spiegel</span> <span class="chip chip-good">Goed</span></div>
+      <div class="review-row"><span class="review-item-name">Afvoer</span> <span class="chip chip-moderate">Matig</span></div>
+      <div class="review-row"><span class="review-item-name">Vloer</span> <span class="chip chip-good">Goed</span></div>
+
+      <p class="section-header">Meterstanden (verhuurder)</p>
+      <div class="meter-row"><span class="meter-label">Elektriciteitsmeter</span> <span class="meter-value">1234 kWh</span></div>
+      <div class="meter-row"><span class="meter-label">Gasmeter</span> <span class="meter-value">56 m3</span></div>
+      <div class="meter-row"><span class="meter-label">Watermeter</span> <span class="meter-value">78 m3</span></div>
+      <div class="meter-row"><span class="meter-label">Sleutels</span> <span class="meter-value">3 stuks</span></div>
+
+      <p class="section-header">Overzichtsfoto's</p>
+      <div class="photo-grid" style="margin-top: 8px;">
+        <div class="photo-thumb"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div>
+        <div class="photo-thumb"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div>
+        <div class="photo-thumb"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div>
+        <div class="photo-thumb"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div>
+        <div class="photo-thumb"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></div>
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 12px; margin-top: 8px;">
+      <button class="btn-outline btn-reject">Afwijzen</button>
+      <button class="btn-outline btn-approve">Goedkeuren</button>
+    </div>
+  </div>
+</div>
+
+<div style="height: 48px;"></div>
+</div>
+</body>
+</html>
