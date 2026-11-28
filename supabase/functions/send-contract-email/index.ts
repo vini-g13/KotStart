@@ -103,6 +103,8 @@ serve(async (req) => {
 
     const { error: logError } = await admin.from('email_send_log').insert({ user_id: user.id, kind: parsed.kind })
     if (logError) throw logError
+    // AVG data minimisation: the log only serves the hourly limit, so keep at most a day of it.
+    await admin.from('email_send_log').delete().eq('user_id', user.id).lt('created_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString())
 
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',

@@ -59,7 +59,7 @@ export default function Step1Room({ rooms, selectedRoomId, onSelect }: Step1Room
             </div>
 
             {room.roomType === 'double' && (
-              <span className="mt-2 inline-flex items-center gap-1 rounded-full border border-blue-200/60 bg-blue-50/80 px-2 py-0.5 text-[10px] font-bold text-renew-blue">
+              <span className="mt-2 inline-flex items-center gap-1 rounded-full border border-blue-200/60 bg-blue-50/80 px-2 py-0.5 text-xs font-bold text-renew-blue">
                 <Users size={10} />
                 2 personen, twee studentformulieren volgen
               </span>
@@ -82,7 +82,7 @@ export default function Step1Room({ rooms, selectedRoomId, onSelect }: Step1Room
               ['Waarborg', `€ ${selectedRoom.deposit}`],
             ].map(([label, value]) => (
               <div key={label}>
-                <p className="text-[10px] font-semibold text-slate-400">{label}</p>
+                <p className="text-xs font-semibold text-slate-400">{label}</p>
                 <p className="text-sm font-bold text-slate-800">{value}</p>
               </div>
             ))}

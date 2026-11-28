@@ -82,3 +82,14 @@ input, select, textarea {
     @apply bg-end-purple border border-end-purple;
   }
 }
+
+/* Touch: at least 44px hit area (Apple HIG / WCAG 2.5.5) on phones and tablets; desktop keeps its compact sizes. */
+@media (pointer: coarse) {
+  button, [role="button"], select,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="hidden"]) {
+    min-height: 44px;
+  }
+  button, [role="button"] {
+    min-width: 44px;
+  }
+}

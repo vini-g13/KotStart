@@ -16,6 +16,8 @@ const InspectionReviewPage = lazy(() => import('./pages/InspectionReviewPage'))
 const InspectionStudentPage = lazy(() => import('./pages/InspectionStudentPage'))
 const LoginPage = lazy(() => import('./pages/LoginPage'))
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))
+const LegalPage = lazy(() => import('./pages/LegalPage'))
+const AdminPage = lazy(() => import('./pages/AdminPage'))
 
 function PageFallback() {
   return (
@@ -36,6 +38,8 @@ export default function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/inspection/student/:token" element={<InspectionStudentPage />} />
+        <Route path="/privacy" element={<LegalPage doc="privacy" />} />
+        <Route path="/voorwaarden" element={<LegalPage doc="voorwaarden" />} />
         <Route path="/" element={<ProtectedPage><DashboardPage /></ProtectedPage>} />
         <Route path="/contracts/new" element={<ProtectedPage><ContractNewPage /></ProtectedPage>} />
         <Route path="/contracts/:id/renew" element={<ProtectedPage><ContractRenewPage /></ProtectedPage>} />
@@ -47,6 +51,7 @@ export default function App() {
         <Route path="/properties" element={<ProtectedPage><PropertiesPage /></ProtectedPage>} />
         <Route path="/account" element={<ProtectedPage><AccountPage /></ProtectedPage>} />
         <Route path="/settings" element={<ProtectedPage><SettingsPage /></ProtectedPage>} />
+        <Route path="/admin" element={<ProtectedPage><AdminPage /></ProtectedPage>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>

@@ -2,13 +2,22 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import ContractDetailPage from '../pages/ContractDetailPage'
-import { getContractBundleData } from '../lib/data'
+import { getContractBundleData, sendContractEmail } from '../lib/data'
+
+// jsdom has no canvas; the pad itself is not under test here.
+vi.mock('../components/SignatureModal', () => ({ default: () => <div role="dialog" aria-label="Handtekeningen opslaan" /> }))
+// html2canvas cannot run in jsdom; the HTML (with the signatures) is what we assert on.
+vi.mock('../lib/pdfDocuments', async () => ({
+  ...(await vi.importActual<typeof import('../lib/pdfDocuments')>('../lib/pdfDocuments')),
+  generateContractPdfBase64: vi.fn(async () => 'JVBERi0='),
+}))
 
 vi.mock('../lib/data', async () => {
   const actual = await vi.importActual<typeof import('../lib/data')>('../lib/data')
   return {
     ...actual,
     getContractBundleData: vi.fn(actual.getContractBundleData),
+    sendContractEmail: vi.fn(actual.sendContractEmail),
   }
 })
 
@@ -68,6 +77,32 @@ describe('ContractDetailPage', () => {
     renderPage()
 
     expect(await screen.findByRole('button', { name: /^versturen$/i })).toBeInTheDocument()
+  })
+
+  // F02: a reload after signing used to send the contract without signature images.
+  it('verstuurt een ondertekend contract zonder bewaarde handtekeningen niet, maar vraagt opnieuw te tekenen', async () => {
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: /^versturen$/i }))
+
+    expect(await screen.findByText(/handtekeningen van dit contract zijn niet bewaard/i)).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Handtekeningen opslaan' })).toBeInTheDocument()
+    expect(screen.queryByText(/Contract is verstuurd/)).not.toBeInTheDocument()
+  })
+
+  it('verstuurt met de bewaarde handtekeningen na het herladen van de pagina', async () => {
+    const base = await getContractBundleData('c1')
+    vi.mocked(getContractBundleData).mockResolvedValueOnce({
+      ...base!,
+      landlordSignatureDataUrl: 'data:image/png;base64,bGFuZGxvcmQ=',
+      studentSignatureDataUrl: 'data:image/png;base64,c3R1ZGVudA==',
+    })
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: /^versturen$/i }))
+
+    expect(await screen.findByText(/Contract is verstuurd naar/)).toBeInTheDocument()
+    expect(vi.mocked(sendContractEmail).mock.calls[0][2]).toContain('data:image/png;base64,bGFuZGxvcmQ=')
   })
 
   it('toont na opslaan als concept een status zonder dashboardknop', async () => {

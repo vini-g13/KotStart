@@ -33,7 +33,7 @@ npx http-server landing -p 5599 -c-1                 # landing page
 ```
 
 - Demo mode (`VITE_DEMO_MODE=true`) uses `src/lib/mockData.ts` and a demo user. The landlord profile lives in localStorage key `kotstart_landlord_profile`; contracts need a complete profile (incl. IBAN).
-- Quality gate: `npx tsc --noEmit -p .`, `npm run lint`, `npx vitest run`, `npm run build`.
+- Quality gate: `npx tsc -b` (not `tsc -p .`: the root tsconfig has `files: []` and checks nothing), `npm run lint`, `npx vitest run`, `npm run build`.
 - Screenshots of every app screen (mobile + desktop): `node C:\ks\tools\shots\shots.mjs <outDir>` (Playwright, uses the local Chromium 1248). Landing scroll samples: `node C:\ks\tools\shots\land.mjs <outDir>`.
 
 ## 4. Design direction (decided)
@@ -87,7 +87,15 @@ The production workflow `wf_0581d826-687` stopped on the spend limit after the U
 - Gate: tsc, lint, 246/246 tests, build all green.
 
 **Still open from the audits, most important first:**
-1. Signatures are not persisted. Only the status is saved (UX F02, critical).
+1. ~~Signatures are not persisted (F02)~~ **Fixed in code, 2026-11-28 (evening):**
+   - `signContract()` uploads both PNGs to the private bucket `contract-signatures` (`<owner>/<contractId>/…`) and stores `storage://` references on `contracts`.
+   - `getContractBundleData` returns them as data URLs.
+   - Sending without signatures reopens the signature pad, and deleting a contract removes the files.
+   - Needs migration `20261128120000_contract_signatures.sql`, applied with `supabase db query -f`. Until then the app falls back to the old in-memory behaviour.
+   - Tests cover it.
+   - **Applied and deployed 2026-11-28 (evening), owner approved.** Verified: 2 columns, a private PNG-only bucket of 512 KB, and 3 owner-folder policies. The app runs with the new code.
+   - Still to check live with a real login: sign a test contract, reload, send, and check the PDF.
+   - The supabase CLI is `npx -y supabase@latest db query --remote=fimwpuleixpoznryuzvg --yes -f <file>`.
 2. Inspection answers and photos live only in React state, so a refresh loses them (F04).
 3. Safe areas in the app shell (F05).
 4. Focus rings, contrast and touch targets (F06-F08).
@@ -109,6 +117,53 @@ The production workflow `wf_0581d826-687` stopped on the spend limit after the U
 
 **Secrets:** `.env` (gitignored) lists every key with where to find it. The owner fills it in.
 
+**Skills:** `docs/skills-kotstart.md` says which installed skills to use for which part of KotStart, which to skip, and the order for the SaaS round.
+
+**Landing, round 2026-11-28 (evening):**
+- Anchor clicks scroll at about 0.7 s per screen (1.2-6 s), on phones too, so "Bekijk hoe het werkt" walks through the door.
+- On phones and iPad the door pin is as long as on desktop (2.8 screens). The video and the sentence land at the same scroll points.
+- The mobile hero stacks the copy and the door in flow, so the CTA can no longer overlap the door.
+- The product tour shows real app screenshots (`landing/assets/screens/`, 390 and 780 px WebP) instead of hand-built HTML mocks; the `.a-*` mock CSS is removed. To refresh them, start the demo app on port 5180, run `node C:\ks\tools\shots\tour.mjs <outDir>` and convert the result to WebP (see the commands in this round's session).
+- The delegation demo fallback now uses 30 days, the same as the `inspection_tokens.expires_at` default.
+- **Deployed 2026-11-28 (evening), owner approved:** landing only (`railway up landing --path-as-root --service "KotStart Landingpage"`), checked live on phone and desktop. The app change (30 days) is not deployed yet.
+
+**Round 2026-11-28 (afternoon, part 2): touch, AVG and admin. Deployed the same day (owner approved), not committed.**
+Live: app (Railway), landing (Railway), migration `20261128130000_admin_stats.sql`, Edge Functions `delete-account` and `send-contract-email`. Checked live: legal pages load, anon gets 42501 on `admin_stats` and `admin_users`, `delete-account` refuses without login.
+- **Touch and text:**
+  - Phones and tablets get a 44 px minimum for buttons and fields through `@media (pointer: coarse)` in `src/index.css`.
+  - The filter dropdowns, "Nieuw Contract aanmaken" and "Nieuw pand" are 44 px everywhere.
+  - All text under 12 px is now `text-xs`.
+  - The persona audit (`node C:\ks\tools\shots\persona.mjs <out>`) finds no small targets left.
+- **Passwords:** the reset page now asks for at least 8 characters too, the same as registration and the account page.
+- **Legal pages:** public routes `/privacy` and `/voorwaarden` (`src/pages/LegalPage.tsx`).
+  - The text lives in `src/lib/legal.ts` and includes the processing agreement (art. 28 AVG).
+  - `OPERATOR` holds Vincent Grobben (eenmanszaak, KBO 1037.138.549, Frederik Maldersstraat 47, 3680 Maaseik, contact@kotstart.be). Arrya asked to add their own company later; the pages then need a second operator.
+- **Consent:** registration needs a checkbox. `signUp` stores `terms_version` and `terms_accepted_at` in `user_metadata`. Under the Google button a line says that continuing means accepting.
+- **Data rights:** Account › Privacy en gegevens offers "Mijn gegevens downloaden" (JSON, art. 15/20) and "Account verwijderen" (art. 17), which needs the typed word VERWIJDER.
+  - The deletion runs through the new Edge Function `delete-account`. It removes the user's Storage folders, then the auth user, and every table cascades (checked live).
+  - Deploy with `npx -y supabase@latest functions deploy delete-account --remote=fimwpuleixpoznryuzvg --yes`.
+- **Students:** the student link page tells students who processes their answers, with a link to `/privacy` (art. 14).
+- **`email_send_log`:** rows older than 24 hours are deleted on every send.
+- **Landing:**
+  - The font is self-hosted (`landing/assets/fonts`) and the Phosphor icons are inline SVG.
+  - The footer links to privacy and voorwaarden.
+  - GSAP 3.12.5, ScrollTrigger and Lenis 1.1.13 are self-hosted in `landing/assets/vendor` (taken from the npm packages, owner approved). Deployed and checked live: the landing page makes no requests to other hosts.
+- **Admin dashboard:** `/admin`, behind a normal login.
+  - It shows only totals: landlords, active in 7 and 30 days, signups per week, contracts, inspections and usage.
+  - Migration `20261128130000_admin_stats.sql` is applied. Nobody is admin yet; each owner adds themselves: `insert into public.admin_users (user_id) select id from auth.users where email = '<e-mail>';`
+  - Login now returns to the page you came from.
+- **Supabase Auth, set 2026-11-28 (owner approved):**
+  - Confirm email was already on; anonymous sign-ins off.
+  - Minimum password length is now 8, with no composition rules.
+  - Site URL changed from the Railway URL to `https://app.kotstart.be`, and `https://app.kotstart.be/**` added to the redirects. Before this, confirmation and reset links pointed to the Railway domain.
+  - TOTP MFA is enabled in Supabase, but the app has no enrolment screen yet.
+- **Still open:**
+  - CAPTCHA: needs a Cloudflare Turnstile site key plus code that sends `captchaToken` with signUp, signIn and reset. Do not enable it in Supabase before the code ships, or nobody can log in.
+  - "Secure password change" stays off until the account page supports reauthentication (`supabase.auth.reauthenticate()` + nonce).
+  - `http://localhost:5173/**` is still in the production redirect list; remove it when local testing against production is no longer needed.
+  - Google login: Vincent follows `docs/google-login-instellen.md`.
+  - Check the Resend data region (EU), and keep a record of processing activities (art. 30) and a data-breach procedure.
+
 ## 6. Deploy plan (Railway)
 
 Target: two services in one Railway project.
@@ -123,10 +178,7 @@ After the domains are final:
 - Edge Function secret `ALLOWED_ORIGIN` = app domain.
 - Landing CTAs point to `https://<app domain>/login`.
 
-Google login (optional):
-1. Google Cloud console: OAuth client (web). Authorized redirect URI = `https://fimwpuleixpoznryuzvg.supabase.co/auth/v1/callback`.
-2. Supabase → Auth → Providers → Google: paste client ID and secret.
-3. The app already calls `signInWithOAuth({ provider: 'google' })`.
+Google login: step-by-step in `docs/google-login-instellen.md` (Google account on contact@kotstart.be, Cloud project, consent screen, OAuth client, Supabase provider, then `VITE_GOOGLE_AUTH=true` on Railway and a redeploy; the Dockerfile passes that build arg).
 
 ## 7. Rules for whoever continues
 

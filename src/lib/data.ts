@@ -65,6 +65,8 @@ interface ContractRow {
   monthly_rent?: number | string | null
   fixed_costs?: number | string | null
   student_tax?: number | string | null
+  landlord_signature_url?: string | null
+  student_signature_url?: string | null
 }
 
 interface InspectionRow {
@@ -251,6 +253,22 @@ async function resolveStorageUrl(value: string | null | undefined): Promise<stri
   return data.signedUrl
 }
 
+// Inline as a data URL (not a signed URL), so the PDF renderer embeds it without cross-origin fetches.
+async function resolveStorageDataUrl(value: string | null | undefined): Promise<string | undefined> {
+  if (!value) return undefined
+  const reference = parseStorageReference(value)
+  if (!reference || !isSupabaseConfigured) return value
+
+  const { data, error } = await supabase.storage.from(reference.bucket).download(reference.path)
+  if (error) throw error
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result as string)
+    reader.onerror = () => reject(reader.error)
+    reader.readAsDataURL(data)
+  })
+}
+
 async function resolveStorageUrls(values: string[] | null | undefined): Promise<string[]> {
   if (!values || values.length === 0) return []
 
@@ -378,6 +396,8 @@ function mapContract(row: ContractRow): Contract {
     monthlyRent: row.monthly_rent != null ? asNumber(row.monthly_rent) : undefined,
     fixedCosts: row.fixed_costs != null ? asNumber(row.fixed_costs) : undefined,
     studentTax: row.student_tax != null ? asNumber(row.student_tax) : undefined,
+    landlordSignatureUrl: row.landlord_signature_url ?? undefined,
+    studentSignatureUrl: row.student_signature_url ?? undefined,
   }
 }
 
@@ -717,8 +737,12 @@ export async function getContractBundleData(contractId: string | undefined) {
       : []
   }
 
-  const landlord = await getLandlordProfile()
-  return { contract, room, student, secondStudent, property, startInspection, startInspectionItems, endInspection, endInspectionItems, landlord }
+  const [landlord, landlordSignatureDataUrl, studentSignatureDataUrl] = await Promise.all([
+    getLandlordProfile(),
+    resolveStorageDataUrl(contract.landlordSignatureUrl),
+    resolveStorageDataUrl(contract.studentSignatureUrl),
+  ])
+  return { contract, room, student, secondStudent, property, startInspection, startInspectionItems, endInspection, endInspectionItems, landlord, landlordSignatureDataUrl, studentSignatureDataUrl }
 }
 
 export async function getInspectionData(inspectionId: string | undefined): Promise<{ inspection: Inspection; items: InspectionItem[] } | null> {
@@ -868,14 +892,92 @@ async function findContractIdByStudentEmail(email: string): Promise<string> {
   throw new Error('Geen contract gevonden voor dit e-mailadres.')
 }
 
-async function invokeEmailFunction(body: Record<string, unknown>): Promise<void> {
-  const { error } = await supabase.functions.invoke('send-contract-email', { body })
+async function invokeFunction(name: string, body: Record<string, unknown>): Promise<void> {
+  const { error } = await supabase.functions.invoke(name, { body })
   if (error) {
-    // The function returns a Dutch message in { error }; show that instead of the generic non-2xx text.
+    // Our functions return a Dutch message in { error }; show that instead of the generic non-2xx text.
     const response = (error as { context?: Response }).context
     const details = await response?.clone().json().catch(() => null) as { error?: string } | null | undefined
     if (details?.error) throw new Error(details.error)
     throw error
+  }
+}
+
+const invokeEmailFunction = (body: Record<string, unknown>) => invokeFunction('send-contract-email', body)
+
+/** AVG art. 17: deletes the signed-in landlord's account, files and all data. Demo mode: no-op. */
+export async function deleteAccount(confirm: string): Promise<void> {
+  if (!isSupabaseConfigured) return
+  await invokeFunction('delete-account', { confirm })
+}
+
+export interface AdminStats {
+  generatedAt: string
+  landlords: number
+  landlordsConfirmed: number
+  signups7d: number
+  signups30d: number
+  active7d: number
+  active30d: number
+  landlordsWithContract: number
+  landlordsWithProfile: number
+  properties: number
+  rooms: number
+  students: number
+  contractsByStatus: Partial<Record<Contract['status'], number>>
+  contracts30d: number
+  inspectionsByType: Partial<Record<Inspection['type'], number>>
+  delegationByStatus: Partial<Record<InspectionToken['status'], number>>
+  emails24h: number
+  signupsPerWeek: { week: string; count: number }[]
+}
+
+/** Aggregates for /admin. Throws 'Geen toegang' (42501) unless the user is in admin_users. Demo: mock totals. */
+export async function getAdminStats(): Promise<AdminStats> {
+  if (!isSupabaseConfigured) {
+    const byStatus = CONTRACTS.reduce<AdminStats['contractsByStatus']>((acc, c) => ({ ...acc, [c.status]: (acc[c.status] ?? 0) + 1 }), {})
+    const monday = new Date()
+    monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7))
+    return {
+      generatedAt: new Date().toISOString(), landlords: 1, landlordsConfirmed: 1, signups7d: 0, signups30d: 1, active7d: 1, active30d: 1,
+      landlordsWithContract: 1, landlordsWithProfile: 1, properties: PROPERTIES.length, rooms: ROOMS.length, students: STUDENTS.length,
+      contractsByStatus: byStatus, contracts30d: CONTRACTS.length,
+      inspectionsByType: { start: MOCK_INSPECTIONS.filter(i => i.type === 'start').length, end: MOCK_INSPECTIONS.filter(i => i.type === 'end').length },
+      delegationByStatus: {}, emails24h: 0,
+      signupsPerWeek: Array.from({ length: 12 }, (_, i) => {
+        const d = new Date(monday)
+        d.setDate(d.getDate() - (11 - i) * 7)
+        return { week: d.toISOString().slice(0, 10), count: i === 11 ? 1 : 0 }
+      }),
+    }
+  }
+  const { data, error } = await supabase.rpc('admin_stats')
+  if (error) throw error
+  return data as AdminStats
+}
+
+const EXPORT_TABLES =['properties', 'rooms', 'students', 'contracts', 'inspections', 'inspection_items', 'inspection_templates', 'inspection_tokens', 'school_years'] as const
+
+/**
+ * AVG art. 15/20: everything stored for this landlord as one JSON document. RLS limits every select
+ * to the owner's own rows. shortcut: photos and signatures appear as storage:// references, not files.
+ */
+export async function exportMyData(): Promise<Record<string, unknown>> {
+  const exportedAt = new Date().toISOString()
+  if (!isSupabaseConfigured) {
+    return { exportedAt, demo: true, landlordProfile: await getLandlordProfile(), properties: PROPERTIES, rooms: ROOMS, students: STUDENTS, contracts: CONTRACTS }
+  }
+  const { data: { user } } = await supabase.auth.getUser()
+  const tables = await Promise.all(EXPORT_TABLES.map(async table => {
+    const { data, error } = await supabase.from(table).select('*')
+    if (error) throw error
+    return [table, data] as const
+  }))
+  return {
+    exportedAt,
+    account: user ? { id: user.id, email: user.email, createdAt: user.created_at, lastSignInAt: user.last_sign_in_at, metadata: user.user_metadata } : null,
+    landlordProfile: await getLandlordProfile(),
+    ...Object.fromEntries(tables),
   }
 }
 
@@ -1117,6 +1219,43 @@ export async function createContractDraft(input: CreateContractDraftInput): Prom
   return (insertedContract as ContractRow).id
 }
 
+const SIGNATURE_BUCKET = 'contract-signatures'
+
+/**
+ * Marks the contract signed and stores both signatures (PNG data URLs) in Storage, so a reload before
+ * sending keeps them. Returns persisted=false when they could only be kept in memory (demo mode, or the
+ * 20261128120000 migration is not applied yet).
+ */
+export async function signContract(contractId: string, signatures: { landlord: string; student: string }): Promise<{ persisted: boolean }> {
+  if (!isSupabaseConfigured) return { persisted: false }
+
+  let landlordRef: string | null
+  let studentRef: string | null
+  try {
+    ;[landlordRef, studentRef] = await Promise.all([
+      uploadDataUrl(SIGNATURE_BUCKET, contractId, signatures.landlord),
+      uploadDataUrl(SIGNATURE_BUCKET, contractId, signatures.student),
+    ])
+  } catch (err) {
+    // shortcut: tolerate a missing bucket until the migration is applied; drop this branch afterwards.
+    if (!/bucket not found/i.test(err instanceof Error ? err.message : String(err))) throw err
+    await updateContractStatus(contractId, 'signed')
+    return { persisted: false }
+  }
+
+  const { error } = await supabase
+    .from('contracts')
+    .update({ status: 'signed', signed_at: new Date().toISOString(), landlord_signature_url: landlordRef, student_signature_url: studentRef })
+    .eq('id', contractId)
+
+  if (isMissingColumnError(error)) {
+    await updateContractStatus(contractId, 'signed')
+    return { persisted: false }
+  }
+  if (error) throw error
+  return { persisted: true }
+}
+
 export async function updateContractStatus(contractId: string, status: Contract['status']): Promise<void> {
   if (!isSupabaseConfigured) return
   const timestamp = new Date().toISOString()
@@ -1305,6 +1444,16 @@ export async function deleteContractBundleData(contractId: string): Promise<void
     .delete()
     .eq('id', contractId)
   if (contractError) throw contractError
+
+  // Signatures are personal data: remove them with the contract. Best effort, the contract is already gone.
+  const signaturePaths = [bundle.contract.landlordSignatureUrl, bundle.contract.studentSignatureUrl]
+    .map(value => parseStorageReference(value))
+    .filter((ref): ref is { bucket: string; path: string } => ref?.bucket === SIGNATURE_BUCKET)
+    .map(ref => ref.path)
+  if (signaturePaths.length > 0) {
+    const { error: removeError } = await supabase.storage.from(SIGNATURE_BUCKET).remove(signaturePaths)
+    if (removeError) console.error('Handtekeningen verwijderen mislukt:', removeError)
+  }
 
   if (studentIds.length === 0) return
 

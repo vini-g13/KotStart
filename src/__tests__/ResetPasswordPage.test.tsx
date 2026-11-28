@@ -60,10 +60,10 @@ describe('ResetPasswordPage', () => {
 
   it('toont foutmelding als wachtwoord te kort is', async () => {
     renderPage()
-    fireEvent.change(await screen.findByLabelText(/nieuw wachtwoord/i), { target: { value: '12345' } })
-    fireEvent.change(screen.getByLabelText(/bevestig wachtwoord/i), { target: { value: '12345' } })
+    fireEvent.change(await screen.findByLabelText(/nieuw wachtwoord/i), { target: { value: '1234567' } })
+    fireEvent.change(screen.getByLabelText(/bevestig wachtwoord/i), { target: { value: '1234567' } })
     fireEvent.click(screen.getByRole('button', { name: /wachtwoord opslaan/i }))
-    expect(await screen.findByText(/minstens 6 tekens/i)).toBeInTheDocument()
+    expect(await screen.findByText(/minstens 8 tekens/i)).toBeInTheDocument()
     expect(mockAuth.updatePassword).not.toHaveBeenCalled()
   })
 

@@ -176,7 +176,8 @@ export default function InspectionDelegatePage() {
         // Demo mode: show mock confirmation
         setConfirmation({
           email: studentEmail || 'student@voorbeeld.be',
-          expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+          // Same lifetime as the inspection_tokens.expires_at default (30 days).
+          expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
           link: `${window.location.origin}/inspection/student/demo-token`,
         })
       }

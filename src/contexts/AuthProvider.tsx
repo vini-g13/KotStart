@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { AuthContext } from './AuthContext'
 import { isDemoMode, isSupabaseConfigured, supabase } from '../lib/supabase'
+import { LEGAL_VERSION } from '../lib/legal'
 
 const DEMO_USER = { id: 'demo', email: 'demo@kotstart.be' } as User
 
@@ -26,7 +27,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function signUp(email: string, password: string) {
-    const { error } = await supabase.auth.signUp({ email, password })
+    // Accountability (AVG art. 5.2): record which terms/privacy version was accepted at registration.
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { data: { terms_version: LEGAL_VERSION, terms_accepted_at: new Date().toISOString() } },
+    })
     if (error) throw error
   }
 

@@ -73,7 +73,7 @@ export default function Step4Review({ room, students }: Step4ReviewProps) {
             <InfoRow label="Geboortedatum" value={student.dateOfBirth} />
             {minor && (
               <div className="mt-2 flex flex-col gap-1 border-t border-slate-100/60 pt-2">
-                <p className="text-[10.5px] font-bold uppercase tracking-wider text-slate-400">Voogd</p>
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Voogd</p>
                 <InfoRow label="Naam" value={student.guardianName ?? ''} />
                 <InfoRow label="E-mail" value={student.guardianEmail ?? ''} />
                 {student.guardianPhone && <InfoRow label="Telefoon" value={student.guardianPhone} />}

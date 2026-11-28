@@ -98,8 +98,8 @@ export default function ResetPasswordPage() {
     e.preventDefault()
     setError(null)
 
-    if (password.length < 6) {
-      setError('Wachtwoord moet minstens 6 tekens bevatten.')
+    if (password.length < 8) {
+      setError('Wachtwoord moet minstens 8 tekens bevatten.')
       return
     }
 

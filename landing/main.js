@@ -191,19 +191,20 @@
       scrollTrigger: {
         trigger: hero,
         start: 'top top',
-        end: function () { return '+=' + Math.round(window.innerHeight * 2); },
+        // Same length and pace as desktop, so the walk through the door feels the same on every screen.
+        end: function () { return '+=' + Math.round(window.innerHeight * 2.8); },
         pin: true,
         anticipatePin: 1,
-        scrub: 0.4,
+        scrub: 0.6,
         invalidateOnRefresh: true,
         onUpdate: markDiving
       }
     });
     heroIntro(tl, true);
     if (seq) {
-      var end = diveIntoFrames(tl, seq, 0.16, 0.8);
-      tl.fromTo(light, { clipPath: 'none', opacity: 0 }, { opacity: 1, duration: 0.14 }, end - 0.08);
-      revealLine(tl, end, 0.36);
+      var end = diveIntoFrames(tl, seq, 0.14, 0.64);
+      tl.fromTo(light, { clipPath: 'none', opacity: 0 }, { opacity: 1, duration: 0.24 }, end - 0.06);
+      revealLine(tl, end + 0.02, 0.34);
     } else {
       tl.to(stage, { scale: 14, transformOrigin: DOOR.x * 100 + '% ' + DOOR.y * 100 + '%', duration: 0.7, ease: 'power3.in' }, 0)
         .fromTo(light,
@@ -417,7 +418,7 @@
   /* ---------- Lenis: zachte scroll met fijne aanwijzer ---------- */
   function initLenis() {
     var s = document.createElement('script');
-    s.src = 'https://unpkg.com/lenis@1.1.13/dist/lenis.min.js';
+    s.src = 'assets/vendor/lenis.min.js'; // lenis 1.1.13, self-hosted: no visitor IP to unpkg (AVG)
     s.async = true;
     s.onload = function () {
       if (!window.Lenis) return;
@@ -439,9 +440,16 @@
       if (!target) return;
       e.preventDefault();
 
-      if (lenis) lenis.scrollTo(id === 'top' ? 0 : target, { duration: 1.2 });
-      else if (id === 'top') window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
-      else target.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+      var y = id === 'top' ? 0 : target.getBoundingClientRect().top + window.scrollY;
+      // The door sequence is several screens long: pace it at ~0.7 s per screen so you walk through, not get shoved.
+      var dur = Math.min(6, Math.max(1.2, Math.abs(y - window.scrollY) / window.innerHeight * 0.7));
+      var easeInOut = function (t) { return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; };
+      if (reduce) window.scrollTo(0, y);
+      else if (lenis) lenis.scrollTo(y, { duration: dur, easing: easeInOut });
+      else if (window.gsap) {
+        var s = { y: window.scrollY };
+        window.gsap.to(s, { y: y, duration: dur, ease: 'power2.inOut', onUpdate: function () { window.scrollTo(0, s.y); } });
+      } else window.scrollTo({ top: y, behavior: 'smooth' });
 
       if (history.pushState) history.pushState(null, '', '#' + id);
       if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');

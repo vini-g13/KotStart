@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Building2, CalendarPlus, Check, ClipboardList, Download, Home, Trash2, User } from 'lucide-react'
-import { deleteContractBundleData, getContractBundleData, saveConceptSentAt, sendContractEmail, updateContractStatus } from '../lib/data'
+import { deleteContractBundleData, getContractBundleData, saveConceptSentAt, sendContractEmail, signContract, updateContractStatus } from '../lib/data'
 import { cn } from '../lib/cn'
 import { formatAddress } from '../lib/residence'
 import type { Contract, Inspection, InspectionItem, LandlordProfile, Property, Room, Student } from '../types'
@@ -44,6 +44,8 @@ export default function ContractDetailPage() {
     endInspection?: Inspection
     endInspectionItems?: InspectionItem[]
     landlord?: LandlordProfile
+    landlordSignatureDataUrl?: string
+    studentSignatureDataUrl?: string
   } | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -65,7 +67,11 @@ export default function ContractDetailPage() {
       setError(null)
       try {
         const nextBundle = await getContractBundleData(id)
-        if (!cancelled) setBundle(nextBundle)
+        if (!cancelled) {
+          setBundle(nextBundle)
+          setLandlordSignatureDataUrl(nextBundle?.landlordSignatureDataUrl)
+          setStudentSignatureDataUrl(nextBundle?.studentSignatureDataUrl)
+        }
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : 'Contract kon niet geladen worden')
       } finally {
@@ -104,7 +110,8 @@ export default function ContractDetailPage() {
     setShowSignatureModal(false)
     setSignStatus('signing')
     try {
-      await updateContractStatus(contract.id, 'signed')
+      await signContract(contract.id, signatures)
+      setStatusMessage(null)
       setLandlordSignatureDataUrl(signatures.landlord)
       setStudentSignatureDataUrl(signatures.student)
       setBundle(prev => prev ? { ...prev, contract: { ...prev.contract, status: 'signed', signedAt: new Date().toISOString() } } : null)
@@ -151,6 +158,12 @@ export default function ContractDetailPage() {
     if (!student.email) {
       setSendStatus('error')
       setStatusMessage('Geen e-mailadres gevonden voor deze student.')
+      return
+    }
+    // Never send a signed contract without the signature images (e.g. signed before signatures were stored).
+    if (!landlordSignatureDataUrl || !studentSignatureDataUrl) {
+      setStatusMessage('De handtekeningen van dit contract zijn niet bewaard. Teken opnieuw, daarna kun je versturen.')
+      setShowSignatureModal(true)
       return
     }
     setSendStatus('sending')

@@ -42,7 +42,7 @@ export default function StepIndicator({ steps, currentStep }: StepIndicatorProps
 
             <span
               className={cn(
-                'mt-1.5 text-center text-[9.5px] font-semibold leading-tight',
+                'mt-1.5 text-center text-xs font-semibold leading-tight',
                 isActive ? 'text-accent' : isDone ? 'text-accent/70' : 'text-slate-400',
               )}
             >

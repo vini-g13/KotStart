@@ -143,7 +143,7 @@ function RoomEditModal({
 
         <div className="grid gap-3">
           <label className="grid gap-1">
-            <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Kamernummer</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Kamernummer</span>
             <input
               aria-label="Kamernummer"
               value={form.roomNumber}
@@ -154,7 +154,7 @@ function RoomEditModal({
           </label>
 
           <label className="grid gap-1">
-            <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Type</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Type</span>
             <select
               aria-label="Kamertype"
               value={form.roomType}
@@ -175,7 +175,7 @@ function RoomEditModal({
               ['deposit', 'Waarborg'],
             ].map(([field, label]) => (
               <label key={field} className="grid gap-1">
-                <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">{label}</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-500">{label}</span>
                 <input
                   aria-label={label}
                   type="number"
@@ -264,7 +264,7 @@ function PropertyEditModal({
 
         <div className="grid gap-3">
           <label className="grid gap-1">
-            <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Naam</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Naam</span>
             <input
               aria-label="Pandnaam"
               value={form.name}
@@ -276,7 +276,7 @@ function PropertyEditModal({
 
           <div className="grid grid-cols-2 gap-3">
             <label className="grid min-w-0 gap-1">
-              <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Straat</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Straat</span>
               <input
                 aria-label="Straat"
                 value={form.street}
@@ -287,7 +287,7 @@ function PropertyEditModal({
             </label>
 
             <label className="grid min-w-0 gap-1">
-              <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Nummer</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Nummer</span>
               <input
                 aria-label="Nummer"
                 value={form.number}
@@ -300,7 +300,7 @@ function PropertyEditModal({
 
           <div className="grid grid-cols-2 gap-3">
             <label className="grid min-w-0 gap-1">
-              <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Postcode</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Postcode</span>
               <input
                 aria-label="Postcode"
                 value={form.postalCode}
@@ -311,7 +311,7 @@ function PropertyEditModal({
             </label>
 
             <label className="grid min-w-0 gap-1">
-              <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Gemeente</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Gemeente</span>
               <input
                 aria-label="Gemeente"
                 value={form.city}
@@ -614,7 +614,7 @@ export default function PropertiesPage() {
               <button
                 type="button"
                 onClick={openNewPropertyModal}
-                className="btn-primary inline-flex min-h-10 items-center gap-2 px-3 text-sm"
+                className="btn-primary inline-flex min-h-11 items-center gap-2 px-3 text-sm"
               >
                 <Plus size={16} />
                 Nieuw pand
@@ -646,7 +646,7 @@ export default function PropertiesPage() {
                           {propertyRooms.length} kamers
                         </span>
                         {indexationStates[property.id] && (
-                          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700">Indexatie</span>
+                          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-700">Indexatie</span>
                         )}
                         <button
                           type="button"
@@ -671,11 +671,11 @@ export default function PropertiesPage() {
                       </p>
                       <div className="mt-4 grid grid-cols-2 gap-2">
                         <div className="rounded-xl bg-white/45 p-3">
-                          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Bezet</p>
+                          <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Bezet</p>
                           <p className="mt-1 text-sm font-bold text-slate-800">{occupiedRooms.length}</p>
                         </div>
                         <div className="rounded-xl bg-emerald-50/80 p-3">
-                          <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-600">Vrij</p>
+                          <p className="text-xs font-bold uppercase tracking-wider text-emerald-600">Vrij</p>
                           <p className="mt-1 text-sm font-bold text-emerald-700">
                             {propertyRooms.length - occupiedRooms.length}
                           </p>
@@ -763,16 +763,16 @@ export default function PropertiesPage() {
                               <h2 className="text-base font-bold text-slate-900">Kamer {room.roomNumber}</h2>
                               {occupancy ? (
                                 occupancy.contract.status === 'sent' ? (
-                                  <span className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-700">
+                                  <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-700">
                                     Bezet
                                   </span>
                                 ) : (
-                                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-700">
+                                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-700">
                                     {CONTRACT_STATUS_LABEL[occupancy.contract.status]}
                                   </span>
                                 )
                               ) : (
-                                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-700">
+                                <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-700">
                                   Vrij
                                 </span>
                               )}
@@ -807,7 +807,7 @@ export default function PropertiesPage() {
                             <div className="flex min-w-0 items-center gap-2">
                               <User size={15} className="shrink-0 text-accent" />
                               <div className="min-w-0">
-                                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Naam</p>
+                                <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Naam</p>
                                 <p className="truncate text-sm font-bold text-slate-900">{occupancy.studentName}</p>
                               </div>
                             </div>
@@ -830,12 +830,12 @@ export default function PropertiesPage() {
 
                       <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
                         <div className="relative rounded-xl bg-white/45 p-3">
-                          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Huurprijs</p>
+                          <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Huurprijs</p>
                           <p className="mt-1 text-sm font-bold text-slate-800">€ {indexationData[room.id]?.indexedRent ?? room.monthlyRent}/maand</p>
                           {selectedPropertyId && indexationStates[selectedPropertyId] && (
                             <div className="mt-1.5 flex items-center gap-1">
                               <Check size={12} className="text-emerald-600" />
-                              <span className="text-[10px] font-bold text-emerald-600">
+                              <span className="text-xs font-bold text-emerald-600">
                                 {indexationData[room.id] && indexationData[room.id].baseYear !== indexationData[room.id].targetYear ? 'Geïndexeerd' : 'Indexatie actief'}
                               </span>
                               <button
@@ -875,7 +875,7 @@ export default function PropertiesPage() {
                           ['Waarborg', `€ ${room.deposit}`],
                         ].map(([label, value]) => (
                           <div key={label} className="rounded-xl bg-white/45 p-3">
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
+                            <p className="text-xs font-bold uppercase tracking-wider text-slate-400">{label}</p>
                             <p className="mt-1 text-sm font-bold text-slate-800">{value}</p>
                           </div>
                         ))}

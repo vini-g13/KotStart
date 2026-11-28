@@ -1,5 +1,5 @@
 import { type ChangeEvent, useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowLeft, ArrowRight, Camera, Check, CheckCircle, Loader2, X } from 'lucide-react'
 import { cn } from '../lib/cn'
@@ -247,6 +247,11 @@ export default function InspectionStudentPage() {
         </p>
         <p className="mt-1 text-center text-xs text-slate-500">
           Plaatsbeschrijving — {data.propertyName}, kamer {data.roomNumber}
+        </p>
+        {/* AVG art. 14: the student did not give these data to KotStart directly, so tell them who processes them. */}
+        <p className="mx-auto mt-2 max-w-md text-center text-xs leading-relaxed text-slate-500">
+          Je verhuurder gebruikt je antwoorden en foto's voor de plaatsbeschrijving van je kamer. KotStart bewaart ze in opdracht van je verhuurder.{' '}
+          <Link to="/privacy" className="font-semibold text-accent-dark underline">Privacyverklaring</Link>
         </p>
       </div>
 

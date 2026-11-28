@@ -41,7 +41,7 @@ export default function FilterDropdown({ label, options, onSelect, extraAction, 
           'glass-chip flex items-center gap-1.5 px-2.5 py-2 rounded-xl w-full',
           'text-slate-800 text-xs font-semibold',
           'hover:bg-white/80 transition-colors duration-150',
-          'min-h-[36px]',
+          'min-h-11',
         )}
       >
         <span className="truncate">{label}</span>

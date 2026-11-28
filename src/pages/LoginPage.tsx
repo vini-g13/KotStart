@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import { Mail } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 
 export default function LoginPage() {
   const { user, loading, signIn, signUp, signInWithGoogle, resetPassword } = useAuth()
+  const from = (useLocation().state as { from?: unknown } | null)?.from
   const [lastUsed] = useState(() => localStorage.getItem(LAST_AUTH_KEY))
   const [emailOpen, setEmailOpen] = useState(lastUsed === 'email')
   const [mode, setMode] = useState<'login' | 'register' | 'forgot'>('login')
@@ -22,7 +23,8 @@ export default function LoginPage() {
     )
   }
 
-  if (user) return <Navigate to="/" replace />
+  // Back to where ProtectedRoute sent us from (e.g. /admin); only same-app paths, '//host' would leave the site.
+  if (user) return <Navigate to={typeof from === 'string' && from.startsWith('/') && !from.startsWith('//') ? from : '/'} replace />
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -114,6 +116,11 @@ export default function LoginPage() {
                   {lastUsed === 'google' && <LastUsedBadge />}
                 </button>
               )}
+              {showGoogle && (
+                <p className="mt-2 text-center text-xs text-slate-500">
+                  Met Google verdergaan betekent dat je de <Link to="/voorwaarden" className="underline">voorwaarden</Link> en de <Link to="/privacy" className="underline">privacyverklaring</Link> aanvaardt.
+                </p>
+              )}
 
               {!showForm && (
                 <button
@@ -175,6 +182,15 @@ export default function LoginPage() {
                   </div>
                 )}
 
+                {mode === 'register' && (
+                  <label className="flex min-h-11 items-start gap-3 text-sm text-slate-700">
+                    <input type="checkbox" required className="mt-0.5 h-5 w-5 shrink-0 accent-accent" />
+                    <span>
+                      Ik aanvaard de <Link to="/voorwaarden" className="font-semibold text-accent-dark underline">voorwaarden</Link>, met de verwerkersovereenkomst voor de gegevens van mijn huurders, en heb de <Link to="/privacy" className="font-semibold text-accent-dark underline">privacyverklaring</Link> gelezen.
+                    </span>
+                  </label>
+                )}
+
                 {error && (
                   <p role="alert" className="rounded-xl bg-red-50 px-3 py-2.5 text-sm font-semibold text-red-700">{error}</p>
                 )}
@@ -210,9 +226,9 @@ export default function LoginPage() {
       )}
 
       <p className="mt-3 text-center text-xs text-slate-500">
-        <a href={`${LEGAL_BASE}/voorwaarden`} className="underline-offset-2 hover:underline">Voorwaarden</a>
+        <Link to="/voorwaarden" className="inline-flex min-h-11 items-center underline-offset-2 hover:underline">Voorwaarden</Link>
         <span aria-hidden="true" className="mx-2">·</span>
-        <a href={`${LEGAL_BASE}/privacy`} className="underline-offset-2 hover:underline">Privacybeleid</a>
+        <Link to="/privacy" className="inline-flex min-h-11 items-center underline-offset-2 hover:underline">Privacyverklaring</Link>
       </p>
     </main>
     </div>
@@ -220,8 +236,6 @@ export default function LoginPage() {
 }
 
 const LAST_AUTH_KEY = 'kotstart_last_auth'
-// shortcut: the pages /voorwaarden and /privacy don't exist on the landing site yet; write them before launch.
-const LEGAL_BASE = 'https://kotstart.be'
 // Hidden until the Google provider is configured in Supabase, so customers never hit a provider error.
 const GOOGLE_ENABLED = import.meta.env.VITE_GOOGLE_AUTH === 'true'
 // text-base (16px) keeps iOS from zooming in on focus.
@@ -230,7 +244,7 @@ const INPUT_CLASS =
 
 function LastUsedBadge() {
   return (
-    <span className="absolute -top-2 right-3 rounded-full bg-slate-900 px-2 py-0.5 text-[11px] font-semibold text-white">
+    <span className="absolute -top-2 right-3 rounded-full bg-slate-900 px-2 py-0.5 text-xs font-semibold text-white">
       Laatst gebruikt
     </span>
   )

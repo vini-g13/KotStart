@@ -241,13 +241,13 @@ export default function ContractRenewPage() {
                 >
                   <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Studentgegevens</span>
                   <ChevronDown size={12} className={cn('text-slate-400 transition-transform', showStudentEdit && 'rotate-180')} />
-                  <span className="ml-auto text-[10px] font-semibold text-accent">{showStudentEdit ? 'Inklappen' : 'Bewerken'}</span>
+                  <span className="ml-auto text-xs font-semibold text-accent">{showStudentEdit ? 'Inklappen' : 'Bewerken'}</span>
                 </button>
                 {showStudentEdit ? (
                   <div className="grid gap-3">
                     <div className="grid grid-cols-2 gap-3">
                       <label className="grid gap-1">
-                        <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Voornaam</span>
+                        <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Voornaam</span>
                         <input
                           value={studentForm.firstName}
                           onChange={e => setStudentForm(prev => ({ ...prev, firstName: e.target.value }))}
@@ -255,7 +255,7 @@ export default function ContractRenewPage() {
                         />
                       </label>
                       <label className="grid gap-1">
-                        <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Achternaam</span>
+                        <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Achternaam</span>
                         <input
                           value={studentForm.lastName}
                           onChange={e => setStudentForm(prev => ({ ...prev, lastName: e.target.value }))}
@@ -264,7 +264,7 @@ export default function ContractRenewPage() {
                       </label>
                     </div>
                     <label className="grid gap-1">
-                      <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">E-mail</span>
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-500">E-mail</span>
                       <input
                         type="email"
                         value={studentForm.email}
@@ -274,7 +274,7 @@ export default function ContractRenewPage() {
                     </label>
                     <div className="grid grid-cols-2 gap-3">
                       <label className="grid gap-1">
-                        <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Telefoon</span>
+                        <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Telefoon</span>
                         <input
                           type="tel"
                           value={studentForm.phone}
@@ -283,7 +283,7 @@ export default function ContractRenewPage() {
                         />
                       </label>
                       <label className="grid gap-1">
-                        <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Geboortedatum</span>
+                        <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Geboortedatum</span>
                         <input
                           type="date"
                           value={studentForm.dateOfBirth}
@@ -307,7 +307,7 @@ export default function ContractRenewPage() {
                   </p>
                 ) : (
                   <label className="grid gap-1">
-                    <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Kamer</span>
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Kamer</span>
                     <select
                       aria-label="Kamer"
                       value={form.roomId}
@@ -337,10 +337,10 @@ export default function ContractRenewPage() {
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <label className="grid gap-1">
                     <span className="flex items-center gap-1.5">
-                      <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">Huurprijs</span>
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Huurprijs</span>
                       {indexationInfo && (
                         <>
-                          <span className="rounded-md bg-blue-50 px-1.5 py-0.5 text-[9px] font-bold text-blue-700">Geïndexeerd</span>
+                          <span className="rounded-md bg-blue-50 px-1.5 py-0.5 text-xs font-bold text-blue-700">Geïndexeerd</span>
                           <button
                             type="button"
                             onClick={() => setShowIndexInfo(!showIndexInfo)}
@@ -442,7 +442,7 @@ export default function ContractRenewPage() {
 function ReadonlyField({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl bg-white/45 p-3">
-      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</p>
+      <p className="text-xs font-bold uppercase tracking-wider text-slate-400">{label}</p>
       <p className="mt-1 text-sm font-bold text-slate-800">{value}</p>
     </div>
   )
@@ -451,7 +451,7 @@ function ReadonlyField({ label, value }: { label: string; value: string }) {
 function MoneyField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
   return (
     <label className="grid gap-1">
-      <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-500">{label}</span>
+      <span className="text-xs font-bold uppercase tracking-wider text-slate-500">{label}</span>
       <input
         aria-label={label}
         type="number"

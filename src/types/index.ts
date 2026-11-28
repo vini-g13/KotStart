@@ -72,6 +72,10 @@ export interface Contract {
   monthlyRent?: number
   fixedCosts?: number
   studentTax?: number
+  /** storage:// reference to the landlord's signature PNG */
+  landlordSignatureUrl?: string
+  /** storage:// reference to the student's (or guardian's) signature PNG */
+  studentSignatureUrl?: string
 }
 
 export interface Inspection {
