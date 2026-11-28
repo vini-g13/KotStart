@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import Step2Student from '../pages/wizard/Step2Student'
 import type { StudentFormData } from '../pages/wizard/types'
+import { isValidDateOfBirth } from '../pages/wizard/types'
 
 const emptyStudent: StudentFormData = {
   firstName: '',
@@ -103,7 +104,14 @@ describe('Step2Student', () => {
     const postcode = screen.getByLabelText('Postcode')
     fireEvent.change(postcode, { target: { value: '12' } })
     fireEvent.blur(postcode)
-    expect(screen.getByText('Gebruik 4 cijfers (bijv. 9000)')).toBeInTheDocument()
+    expect(screen.getByText('Geen Belgische postcode (1000 tot 9999)')).toBeInTheDocument()
+  })
+
+  it('weigert onmogelijke en onwaarschijnlijke geboortedata', () => {
+    expect(isValidDateOfBirth('31-02-2005')).toBe(false)
+    expect(isValidDateOfBirth('01-01-2099')).toBe(false)
+    expect(isValidDateOfBirth('01-01-1900')).toBe(false)
+    expect(isValidDateOfBirth('14-03-2004')).toBe(true)
   })
 
   it('rapporteert wijzigingen van domicilievelden aan de ouder', () => {

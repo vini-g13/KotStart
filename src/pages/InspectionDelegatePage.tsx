@@ -340,16 +340,16 @@ export default function InspectionDelegatePage() {
                     <button
                       type="button"
                       aria-label={`Aantal ${item.name.toLowerCase()} verminderen`}
-                      disabled={(state.keyCount ?? 0) <= 0}
+                      disabled={state.keyCount === 0}
                       onClick={() =>
-                        updateItem(category.id, item.name, { keyCount: Math.max(0, (state.keyCount ?? 0) - 1) })
+                        updateItem(category.id, item.name, { keyCount: Math.max(0, (state.keyCount ?? 1) - 1) })
                       }
                       className="flex h-9 w-9 items-center justify-center rounded-full border border-white/90 bg-white/70 text-slate-600 disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       <Minus size={15} />
                     </button>
                     <span className="min-w-[5.5rem] text-center text-sm font-bold text-slate-900">
-                      {`${state.keyCount ?? 0} ${(state.keyCount ?? 0) === 1 ? 'stuk' : 'stuks'}`}
+                      {state.keyCount === null ? 'Aantal?' : `${state.keyCount} ${state.keyCount === 1 ? 'stuk' : 'stuks'}`}
                     </span>
                     <button
                       type="button"
@@ -370,7 +370,7 @@ export default function InspectionDelegatePage() {
                       value={state.meterValue ?? ''}
                       onChange={event => {
                         const raw = event.target.value
-                        updateItem(category.id, item.name, { meterValue: raw === '' ? null : Number(raw) })
+                        updateItem(category.id, item.name, { meterValue: raw === "" || Number(raw) < 0 ? null : Number(raw) })
                       }}
                       className="w-full rounded-lg border border-white/90 bg-white px-3 py-2 text-sm font-semibold text-slate-900 outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
                     />

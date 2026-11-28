@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { NavLink } from 'react-router-dom'
 import { Home, Building2, Settings, User } from 'lucide-react'
 import { cn } from '../../lib/cn'
+import { useDialog } from '../../lib/useDialog'
 
 interface DrawerProps {
   isOpen: boolean
@@ -18,7 +19,14 @@ const NAV_ITEMS = [
 export default function Drawer({ isOpen, onClose }: DrawerProps) {
   return (
     <AnimatePresence>
-      {isOpen && (
+      {isOpen && <DrawerPanel onClose={onClose} />}
+    </AnimatePresence>
+  )
+}
+
+function DrawerPanel({ onClose }: { onClose: () => void }) {
+  const panelRef = useDialog<HTMLElement>(onClose)
+  return (
         <div className="fixed inset-0 z-50 flex">
           <motion.div
             data-testid="drawer-backdrop"
@@ -30,6 +38,11 @@ export default function Drawer({ isOpen, onClose }: DrawerProps) {
             onClick={onClose}
           />
           <motion.aside
+            ref={panelRef}
+            id="app-menu"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu"
             initial={{ x: '-100%' }}
             animate={{ x: 0 }}
             exit={{ x: '-100%' }}
@@ -72,7 +85,5 @@ export default function Drawer({ isOpen, onClose }: DrawerProps) {
             </nav>
           </motion.aside>
         </div>
-      )}
-    </AnimatePresence>
   )
 }

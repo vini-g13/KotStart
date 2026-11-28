@@ -38,7 +38,7 @@ async function fillStudent() {
   fireEvent.change(await screen.findByLabelText(/voornaam/i), { target: { value: 'Emma' } })
   fireEvent.change(screen.getByLabelText(/achternaam/i), { target: { value: 'Janssen' } })
   fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: 'emma@ugent.be' } })
-  fireEvent.change(screen.getByLabelText(/geboortedatum/i), { target: { value: '2004-03-14' } })
+  fireEvent.change(screen.getByLabelText(/geboortedatum/i), { target: { value: '14-03-2004' } })
   // Drive InstitutionSelect: open dropdown, filter and click the option
   const institutionInput = screen.getByLabelText('Onderwijsinstelling')
   fireEvent.focus(institutionInput)
@@ -66,8 +66,8 @@ describe('ContractNewPage', () => {
     renderNewContractPage()
 
     expect(await screen.findByRole('button', { name: /kamer 03/i })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /kamer 05/i })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /kamer 06/i })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /kamer 05/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /kamer 06/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /kamer 01/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /kamer 02/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /kamer 04/i })).not.toBeInTheDocument()
@@ -112,7 +112,7 @@ describe('ContractNewPage', () => {
     fireEvent.change(await screen.findByLabelText(/voornaam/i), { target: { value: 'Emma' } })
     fireEvent.change(screen.getByLabelText(/achternaam/i), { target: { value: 'Janssen' } })
     fireEvent.change(screen.getByLabelText(/e-mail/i), { target: { value: 'emma' } })
-    fireEvent.change(screen.getByLabelText(/geboortedatum/i), { target: { value: '2004-03-14' } })
+    fireEvent.change(screen.getByLabelText(/geboortedatum/i), { target: { value: '14-03-2004' } })
 
     expect(screen.getByRole('button', { name: /volgende/i })).toBeDisabled()
   })

@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowLeft, ArrowRight, Loader2, Save } from 'lucide-react'
 import StepIndicator from './StepIndicator'
 import { cn } from '../../lib/cn'
+import { useLeaveWarning } from '../../lib/useLeaveWarning'
 
 interface WizardLayoutProps {
   steps: string[]
@@ -25,6 +26,8 @@ export default function WizardLayout({
   isSending,
   children,
 }: WizardLayoutProps) {
+  useLeaveWarning(currentStep > 1 && !isSending)
+
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="border-b border-white/65 bg-white/38 backdrop-blur-xl">
@@ -35,17 +38,10 @@ export default function WizardLayout({
         <AnimatePresence mode="wait">
           <motion.div
             key={currentStep}
-            drag="x"
-            dragConstraints={{ left: 0, right: 0 }}
-            dragElastic={0.12}
             initial={{ opacity: 0, x: 24 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -24 }}
             transition={{ duration: 0.2 }}
-            onDragEnd={(_, info) => {
-              if (info.offset.x < -90 && canProceed && !isSending) onNext()
-              if (info.offset.x > 90 && !isSending) onBack()
-            }}
             className="min-h-full"
           >
             {children}

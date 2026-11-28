@@ -478,3 +478,22 @@ h3 { font-size: 1.1875rem; font-weight: 640; line-height: 1.3; letter-spacing: -
 .year.sheet { z-index: 1; }
 .practical.sheet { z-index: 2; }
 .sendoff.sheet { z-index: 1; }
+
+/* ---------- Eén ruimte: muur, licht en deur ---------- */
+/* Twee kalklagen op een andere schaal: de muur krijgt meer leven en de tegel herhaalt niet zichtbaar. */
+body {
+  background: var(--limewash) 0 0 / 512px, var(--limewash) 173px 91px / 820px, var(--bg);
+  background-blend-mode: multiply, multiply, normal;
+}
+/* De videoframes zijn een deur in een lichte studio. Het canvas vermenigvuldigt met de muur van de hero:
+   het studiowit wordt kalk en de schaduwen vallen op onze muur. */
+.hero { isolation: isolate; }
+.hero::before {
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background: linear-gradient(to bottom, rgba(var(--ground), 0) 62%, rgba(var(--ground), 0.06) 100%),
+    var(--limewash) 0 0 / 512px, var(--limewash) 173px 91px / 820px, var(--bg);
+  background-blend-mode: normal, multiply, multiply, normal;
+}
+.door-seq { mix-blend-mode: multiply; }
+/* Schaduw van een gevel die uit de muur komt: kort en donker tegen de muur, lang en zacht erachter. */
+.house { filter: drop-shadow(-4px 6px 6px rgba(var(--ground), 0.16)) drop-shadow(-36px 28px 60px rgba(var(--ground), 0.16)); }

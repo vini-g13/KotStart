@@ -43,7 +43,10 @@ export function parseDateOfBirth(value: string): Date | null {
 }
 
 export function isValidDateOfBirth(value: string): boolean {
-  return parseDateOfBirth(value) !== null
+  const date = parseDateOfBirth(value)
+  if (!date) return false
+  const age = new Date().getFullYear() - date.getFullYear()
+  return date <= new Date() && age >= 10 && age <= 100
 }
 
 export function toIsoDateOfBirth(value: string): string {

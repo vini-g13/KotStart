@@ -1,6 +1,7 @@
 import type { Inspection, InspectionItem, InspectionMeterUnit, LandlordProfile, Property, Room, Student, Contract } from '../types'
 import { formatAddress, formatResidence } from './residence'
 import { formatEuroCents } from './format'
+import { isMinor } from '../pages/wizard/types'
 
 export interface ContractBundle {
   contract: Contract
@@ -14,6 +15,7 @@ export interface ContractBundle {
   signatureDataUrl?: string
   landlordSignatureDataUrl?: string
   studentSignatureDataUrl?: string
+  secondStudentSignatureDataUrl?: string
 }
 
 export interface InspectionDocumentItem {
@@ -139,23 +141,13 @@ function formatDocumentDate(value: string | undefined): string {
   })
 }
 
-function signaturePartyLabel(student: Student, secondStudent?: Student): { title: string; name: string } {
-  const students = [student, secondStudent].filter((person): person is Student => Boolean(person))
-  const guardians = students
-    .filter(person => person.guardianName)
-    .map(person => person.guardianName!)
-
-  if (guardians.length > 0) {
-    return {
-      title: 'Handtekening wettelijke vertegenwoordiger / huurder',
-      name: guardians.join(' en '),
-    }
+/** Who signs for a tenant: the tenant, or for a minor their guardian. Shared by the signature screen and the PDF. */
+export function signatoryFor(person: Student): { title: string; name: string; isGuardian: boolean } {
+  const fullName = `${person.firstName} ${person.lastName}`
+  if (person.guardianName && isMinor(person.dateOfBirth)) {
+    return { title: `Handtekening wettelijke vertegenwoordiger van ${fullName}`, name: person.guardianName, isGuardian: true }
   }
-
-  return {
-    title: secondStudent ? 'Handtekening huurders' : 'Handtekening huurder',
-    name: students.map(person => `${person.firstName} ${person.lastName}`).join(' en '),
-  }
+  return { title: 'Handtekening huurder', name: fullName, isGuardian: false }
 }
 
 export function generateContractHtml(bundle: ContractBundle, options?: { isConcept?: boolean }): string {
@@ -169,6 +161,7 @@ export function generateContractHtml(bundle: ContractBundle, options?: { isConce
     signatureDataUrl,
     landlordSignatureDataUrl,
     studentSignatureDataUrl,
+    secondStudentSignatureDataUrl,
   } = bundle
   const landlord = bundle.landlord ?? MOCK_LANDLORD
   const landlordSignature = landlordSignatureDataUrl ?? signatureDataUrl
@@ -179,7 +172,10 @@ export function generateContractHtml(bundle: ContractBundle, options?: { isConce
   const startDate = schoolYearStartDate(contract.schoolYear)
   const endDate = schoolYearEndDate(contract.schoolYear)
   const signedDate = formatDocumentDate(contract.signedAt)
-  const signatureParty = signaturePartyLabel(student, secondStudent)
+  const tenantSignatures = [
+    { signatory: signatoryFor(student), image: studentSignatureDataUrl },
+    ...(secondStudent ? [{ signatory: signatoryFor(secondStudent), image: secondStudentSignatureDataUrl }] : []),
+  ]
 
   const contractCity = property.city.trim()
   const signingPlace = contractCity || '_____________________'
@@ -390,13 +386,13 @@ Opgemaakt te ${escapeHtml(signingPlace)}, in twee originelen. Elke partij erkent
     Datum: ${escapeHtml(signedDate)}<br/>
     Plaats: ${escapeHtml(signingPlace)}
   </div>
-  <div class="sign-line">
-    <strong>${escapeHtml(signatureParty.title)}</strong><br/>
-    ${studentSignatureDataUrl ? `<img src="${escapeHtml(studentSignatureDataUrl)}" alt="${escapeHtml(signatureParty.title)}" style="max-height:70px;max-width:200px;display:block;margin:6px 0;" />` : '<br/><br/>'}
-    Naam: ${escapeHtml(signatureParty.name)}<br/>
+  ${tenantSignatures.map(({ signatory, image }) => `<div class="sign-line">
+    <strong>${escapeHtml(signatory.title)}</strong><br/>
+    ${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(signatory.title)}" style="max-height:70px;max-width:200px;display:block;margin:6px 0;" />` : '<br/><br/>'}
+    Naam: ${escapeHtml(signatory.name)}<br/>
     Datum: ${escapeHtml(signedDate)}<br/>
     Plaats: _____________________
-  </div>
+  </div>`).join('\n  ')}
 </div>
 </body>
 </html>`

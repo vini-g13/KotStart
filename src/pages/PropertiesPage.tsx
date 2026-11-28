@@ -93,11 +93,13 @@ function toNumber(value: string) {
 function RoomEditModal({
   room,
   propertyName,
+  takenNumbers,
   onClose,
   onSave,
 }: {
   room?: Room
   propertyName: string
+  takenNumbers: string[]
   onClose: () => void
   onSave: (input: EditableRoom) => void
 }) {
@@ -108,7 +110,15 @@ function RoomEditModal({
     setForm(previous => ({ ...previous, [field]: value }))
   }
 
+  const numberTaken = takenNumbers.includes(form.roomNumber.trim().toLowerCase())
+  const amountsValid = Number(form.monthlyRent) > 0
+    && [form.fixedCosts, form.studentTax, form.deposit].every(value => value === '' || Number(value) >= 0)
+  const formError = numberTaken
+    ? 'Dit pand heeft al een kamer met dit nummer.'
+    : !amountsValid ? 'Vul een huurprijs boven € 0 in. Andere bedragen mogen niet negatief zijn.' : null
+
   function handleSave() {
+    if (formError) return
     onSave({
       roomNumber: form.roomNumber.trim(),
       roomType: form.roomType,
@@ -189,6 +199,7 @@ function RoomEditModal({
           </div>
         </div>
 
+        {formError && form.roomNumber.trim() ? <p role="alert" className="mt-4 text-sm font-semibold text-red-600">{formError}</p> : null}
         <div className="mt-5 flex gap-3">
           <button
             type="button"
@@ -200,7 +211,7 @@ function RoomEditModal({
           <button
             type="button"
             onClick={handleSave}
-            disabled={!form.roomNumber.trim()}
+            disabled={!form.roomNumber.trim() || Boolean(formError)}
             className="btn-primary flex-[2] py-3 text-sm disabled:cursor-not-allowed disabled:opacity-50"
           >
             Opslaan
@@ -527,6 +538,8 @@ export default function PropertiesPage() {
       return
     }
 
+    if (!window.confirm(`Kamer ${room.roomNumber} verwijderen? Dit kan je niet ongedaan maken.`)) return
+
     try {
       await deleteRoomData(room.id)
       setRooms(previous => previous.filter(item => item.id !== room.id))
@@ -791,7 +804,10 @@ export default function PropertiesPage() {
                           </button>
                           <button
                             type="button"
-                            aria-label={`Kamer ${room.roomNumber} verwijderen`}
+                            aria-label={contracts.some(contract => contract.roomId === room.id)
+                              ? `Kamer ${room.roomNumber} heeft een contract en kan niet verwijderd worden`
+                              : `Kamer ${room.roomNumber} verwijderen`}
+                            title={contracts.some(contract => contract.roomId === room.id) ? 'Kamer met contract kan je niet verwijderen' : undefined}
                             onClick={() => handleDeleteRoom(room)}
                             disabled={contracts.some(contract => contract.roomId === room.id)}
                             className="glass-chip flex h-9 w-9 items-center justify-center rounded-xl disabled:cursor-not-allowed disabled:opacity-40"
@@ -893,6 +909,9 @@ export default function PropertiesPage() {
         <RoomEditModal
           room={editingRoom ?? undefined}
           propertyName={selectedProperty.name}
+          takenNumbers={rooms
+            .filter(item => item.propertyId === selectedProperty.id && item.id !== editingRoom?.id)
+            .map(item => item.roomNumber.trim().toLowerCase())}
           onClose={() => {
             setEditingRoom(null)
             setShowRoomModal(false)

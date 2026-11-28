@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
 import AppShell from '../components/layout/AppShell'
 import { PROPERTIES, SCHOOL_YEARS, DEFAULT_INSPECTION_CATEGORIES } from '../lib/mockData'
@@ -5,6 +6,7 @@ import { getInspectionCategories, saveInspectionCategories, getProperties, getPr
 import type { InspectionTemplateCategory, InspectionTemplateItem, InspectionItemType, InspectionMeterUnit, Property } from '../types'
 import { Building2, Check, ChevronDown, ChevronRight, ChevronUp, Plus, Save, Trash2 } from 'lucide-react'
 import { cn } from '../lib/cn'
+import { useDialog } from '../lib/useDialog'
 import { formatAddress } from '../lib/residence'
 
 const ITEM_TYPE_LABEL: Record<InspectionItemType, string> = {
@@ -347,6 +349,9 @@ export default function SettingsPage() {
                   </div>
                   <button
                     type="button"
+                    role="switch"
+                    aria-checked={indexationEnabled}
+                    aria-label="Automatische indexatie"
                     disabled={indexationSaving}
                     onClick={() => handleIndexationToggle(!indexationEnabled)}
                     className={cn(
@@ -415,7 +420,7 @@ export default function SettingsPage() {
                               onChange={event => updateItem(categoryIndex, itemIndex, { name: event.target.value })}
                               className="w-full min-w-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-400 md:flex-1"
                             />
-                            <div className="flex items-center gap-1.5 overflow-x-hidden md:shrink-0">
+                            <div className="flex flex-wrap items-center gap-1.5 md:shrink-0">
                               <div className="relative shrink-0">
                                 <select
                                   aria-label={`Itemtype ${categoryIndex + 1}-${itemIndex + 1}`}
@@ -503,8 +508,7 @@ export default function SettingsPage() {
                   )}
 
                   {confirmReset ? (
-                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm">
-                      <div role="dialog" aria-modal="true" aria-labelledby="reset-categories-title" className="w-full max-w-md rounded-2xl border border-white/80 bg-white p-5 shadow-2xl">
+                    <ConfirmDialog onCancel={() => setConfirmReset(false)} labelledBy="reset-categories-title">
                         <h2 id="reset-categories-title" className="text-lg font-bold text-slate-900">Standaardtemplate herstellen?</h2>
                         <p className="mt-2 text-sm font-medium text-slate-600">
                           Alle categorieën en items worden vervangen door de standaardlijst. Klik daarna op &quot;Wijzigingen opslaan&quot; om dit te bevestigen.
@@ -525,8 +529,7 @@ export default function SettingsPage() {
                             Ja, herstellen
                           </button>
                         </div>
-                      </div>
-                    </div>
+                    </ConfirmDialog>
                   ) : null}
 
                   {dirty && (
@@ -577,5 +580,16 @@ export default function SettingsPage() {
         </section>
       </div>
     </AppShell>
+  )
+}
+
+function ConfirmDialog({ onCancel, labelledBy, children }: { onCancel: () => void; labelledBy: string; children: ReactNode }) {
+  const dialogRef = useDialog<HTMLDivElement>(onCancel)
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm">
+      <div ref={dialogRef} role="alertdialog" aria-modal="true" aria-labelledby={labelledBy} className="w-full max-w-md rounded-2xl border border-white/80 bg-white p-5 shadow-2xl">
+        {children}
+      </div>
+    </div>
   )
 }

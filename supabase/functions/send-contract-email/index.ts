@@ -21,6 +21,8 @@ serve(async (req) => {
     })
     const { data: { user }, error: authError } = await userClient.auth.getUser()
     if (authError || !user) return jsonResponse(req, { error: 'Je bent niet aangemeld.' }, 401)
+    // Unconfirmed sign-ups cannot send mail from our domain (spam relay protection).
+    if (!user.email_confirmed_at) return jsonResponse(req, { error: 'Bevestig eerst je e-mailadres via de link in je mailbox.' }, 403)
 
     const parsed = parseEmailRequest(await readJson(req, MAX_EMAIL_REQUEST_BYTES))
     if (typeof parsed === 'string') return jsonResponse(req, { error: parsed }, 400)

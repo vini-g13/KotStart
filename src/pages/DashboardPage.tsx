@@ -4,14 +4,18 @@ import AppShell from '../components/layout/AppShell'
 import ActionBar from './components/ActionBar'
 import StudentRow from './components/StudentRow'
 import EmptyState from './components/EmptyState'
-import { PROPERTIES, SCHOOL_YEARS } from '../lib/mockData'
-import { getDashboardRowsData, getLandlordProfile, getProperties, getPropertyDelegation, isLandlordProfileComplete } from '../lib/data'
+import { PROPERTIES } from '../lib/mockData'
+import { isSupabaseConfigured } from '../lib/supabase'
+import { currentSchoolYear, getDashboardRowsData, getLandlordProfile, getProperties, getPropertyDelegation, getSchoolYears, isLandlordProfileComplete, pickSchoolYear } from '../lib/data'
 import type { Property, StudentDashboardRow } from '../types'
 
 type SortKey = 'student' | 'room'
 type SortDir = 'asc' | 'desc'
 
 const PROPERTY_STORAGE_KEY = 'kotstart_dashboard_property_id'
+const YEAR_STORAGE_KEY = 'kotstart_dashboard_school_year'
+// Demo mode shows the sample building; a real account starts empty instead of flashing someone else's data.
+const INITIAL_PROPERTIES = isSupabaseConfigured ? [] : PROPERTIES
 
 function getStoredPropertyId(): string | null {
   try {
@@ -31,11 +35,15 @@ function storePropertyId(id: string): void {
 
 export default function DashboardPage() {
   const navigate = useNavigate()
-  const [schoolYear, setSchoolYear] = useState('2025–2026')
-  const [propertyId, setPropertyId] = useState(() => getStoredPropertyId() ?? PROPERTIES[0].id)
+  const [schoolYear, setSchoolYear] = useState(() => {
+    try { return localStorage.getItem(YEAR_STORAGE_KEY) ?? currentSchoolYear() } catch { return currentSchoolYear() }
+  })
+  const [schoolYears, setSchoolYears] = useState<string[]>([])
+  const [propertyId, setPropertyId] = useState(() => getStoredPropertyId() ?? INITIAL_PROPERTIES[0]?.id ?? '')
+  const [propertiesLoaded, setPropertiesLoaded] = useState(false)
   const [sortKey, setSortKey] = useState<SortKey>('room')
   const [sortDir, setSortDir] = useState<SortDir>('asc')
-  const [properties, setProperties] = useState<Property[]>(PROPERTIES)
+  const [properties, setProperties] = useState<Property[]>(INITIAL_PROPERTIES)
   const [baseRows, setBaseRows] = useState<StudentDashboardRow[]>([])
   const [delegationMode, setDelegationMode] = useState<'together' | 'delegate'>('together')
   const [loading, setLoading] = useState(true)
@@ -62,10 +70,11 @@ export default function DashboardPage() {
         const nextProperties = await getProperties()
         if (cancelled) return
         setProperties(nextProperties)
+        setPropertiesLoaded(true)
         if (!nextProperties.some(property => property.id === propertyId)) {
-          const fallbackId = nextProperties[0]?.id ?? PROPERTIES[0].id
+          const fallbackId = nextProperties[0]?.id ?? ''
           setPropertyId(fallbackId)
-          storePropertyId(fallbackId)
+          if (fallbackId) storePropertyId(fallbackId)
         }
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : 'Panden konden niet geladen worden')
@@ -79,6 +88,24 @@ export default function DashboardPage() {
   }, [propertyId])
 
   useEffect(() => {
+    let cancelled = false
+    getSchoolYears()
+      .then(years => {
+        if (cancelled) return
+        setSchoolYears(years)
+        setSchoolYear(previous => pickSchoolYear(years, previous))
+      })
+      .catch(() => { /* keep the current year */ })
+    return () => { cancelled = true }
+  }, [])
+
+  function handleSchoolYearChange(year: string) {
+    setSchoolYear(year)
+    try { localStorage.setItem(YEAR_STORAGE_KEY, year) } catch { /* private mode */ }
+  }
+
+  useEffect(() => {
+    if (!propertyId) return
     let cancelled = false
 
     async function loadDelegation() {
@@ -95,6 +122,11 @@ export default function DashboardPage() {
   }, [propertyId])
 
   useEffect(() => {
+    if (!propertyId) {
+      setBaseRows([])
+      setLoading(!propertiesLoaded)
+      return
+    }
     let cancelled = false
     setLoading(true)
     setError(null)
@@ -114,7 +146,7 @@ export default function DashboardPage() {
     return () => {
       cancelled = true
     }
-  }, [propertyId, schoolYear])
+  }, [propertyId, schoolYear, propertiesLoaded])
 
   const rows = useMemo((): StudentDashboardRow[] => {
     return [...baseRows].sort((a, b) => {
@@ -143,10 +175,10 @@ export default function DashboardPage() {
     <AppShell
       schoolYear={schoolYear}
       propertyId={propertyId}
-      onSchoolYearChange={setSchoolYear}
+      onSchoolYearChange={handleSchoolYearChange}
       onPropertyChange={handlePropertyChange}
       properties={properties}
-      schoolYears={SCHOOL_YEARS}
+      schoolYears={schoolYears.length ? schoolYears : [schoolYear]}
     >
       <div className="flex flex-col h-full">
         <ActionBar
@@ -156,6 +188,10 @@ export default function DashboardPage() {
           onNewContract={() => {
             if (!profileComplete) {
               setShowProfileWarning(true)
+              return
+            }
+            if (!propertyId) {
+              navigate('/properties')
               return
             }
             navigate('/contracts/new', { state: { propertyId, schoolYear } })
@@ -180,6 +216,12 @@ export default function DashboardPage() {
             <div className="p-6 text-sm font-semibold text-slate-500">Studenten laden...</div>
           ) : error ? (
             <div className="p-6 text-sm font-semibold text-red-600">{error}</div>
+          ) : propertiesLoaded && properties.length === 0 ? (
+            <div className="flex flex-col items-center justify-center px-6 py-20 text-center">
+              <h3 className="mb-1.5 text-base font-bold text-slate-700">Voeg eerst een pand toe</h3>
+              <p className="mb-5 max-w-[260px] text-sm leading-relaxed text-slate-600">Met je pand en kamers erin kun je meteen een contract opmaken.</p>
+              <button type="button" onClick={() => navigate('/properties')} className="btn-primary px-5 py-2.5 text-sm">Pand toevoegen</button>
+            </div>
           ) : rows.length === 0 ? (
             <EmptyState />
           ) : (

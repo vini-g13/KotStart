@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { createContractDraft, getAvailableRoomsForNewContract, getHealthIndex, getLatestHealthIndex, getProperties, getPropertyIndexation, getSchoolYears } from '../lib/data'
+import { createContractDraft, getAvailableRoomsForNewContract, getHealthIndex, getLatestHealthIndex, getProperties, getPropertyIndexation, getSchoolYears, pickSchoolYear } from '../lib/data'
 import { calculateIndexedRentPure } from '../lib/indexation'
 import { isValidBelgianPostalCode } from '../lib/residence'
 import type { Room } from '../types'
@@ -71,6 +71,7 @@ export default function ContractNewPage() {
   const [schoolYear, setSchoolYear] = useState<string | null>(navState?.schoolYear ?? null)
   const [loadingRooms, setLoadingRooms] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [saveError, setSaveError] = useState<string | null>(null)
   const [indexedRent, setIndexedRent] = useState<number | null>(null)
 
   useEffect(() => {
@@ -78,10 +79,23 @@ export default function ContractNewPage() {
     let cancelled = false
 
     async function resolveContext() {
-      const [properties, schoolYears] = await Promise.all([getProperties(), getSchoolYears()])
-      if (cancelled) return
-      if (!propertyId) setPropertyId(properties[0]?.id ?? null)
-      if (!schoolYear) setSchoolYear(schoolYears[schoolYears.length - 1] ?? null)
+      try {
+        const [properties, schoolYears] = await Promise.all([getProperties(), getSchoolYears()])
+        if (cancelled) return
+        if (!propertyId) {
+          if (!properties[0]) {
+            setError('Voeg eerst een pand met kamers toe via Panden.')
+            setLoadingRooms(false)
+            return
+          }
+          setPropertyId(properties[0].id)
+        }
+        if (!schoolYear) setSchoolYear(pickSchoolYear(schoolYears))
+      } catch (err) {
+        if (cancelled) return
+        setError(err instanceof Error ? err.message : 'Panden konden niet geladen worden')
+        setLoadingRooms(false)
+      }
     }
 
     resolveContext()
@@ -119,9 +133,21 @@ export default function ContractNewPage() {
 
     let cancelled = false
     const room = rooms.find(r => r.id === selectedRoomId)
-    if (!room) return
+    if (!room) {
+      setIndexedRent(null)
+      return
+    }
 
     async function calcIndexed() {
+      try {
+        await calcIndexedUnsafe()
+      } catch (err) {
+        console.error('Indexatie berekenen mislukt:', err)
+        if (!cancelled) setIndexedRent(null)
+      }
+    }
+
+    async function calcIndexedUnsafe() {
       const enabled = await getPropertyIndexation(propertyId!)
       if (cancelled || !enabled) { setIndexedRent(null); return }
 
@@ -185,9 +211,10 @@ export default function ContractNewPage() {
       return
     }
 
-    if (!effectiveRoom || !schoolYear) return
+    if (!effectiveRoom || !schoolYear || isSending) return
 
     setIsSending(true)
+    setSaveError(null)
     try {
       const contractId = await createContractDraft({
         roomId: effectiveRoom.id,
@@ -200,7 +227,7 @@ export default function ContractNewPage() {
       navigate(contractId ? `/contracts/${contractId}` : '/', { state: { savedDraft: true } })
     } catch (err) {
       console.error('Contract opslaan mislukt:', err)
-      setError(err instanceof Error ? err.message : 'Contract opslaan mislukt')
+      setSaveError(err instanceof Error ? err.message : 'Contract opslaan mislukt')
       setIsSending(false)
     }
   }
@@ -225,9 +252,9 @@ export default function ContractNewPage() {
         isLastStep={currentStep === 3}
         isSending={isSending}
       >
-        {error && (
+        {(error || saveError) && (
           <div role="alert" className="m-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
-            {error}
+            {error ?? saveError}
           </div>
         )}
 

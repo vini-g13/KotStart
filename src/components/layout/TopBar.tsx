@@ -36,6 +36,8 @@ export default function TopBar({
           <button
             type="button"
             aria-label="Menu openen"
+            aria-haspopup="dialog"
+            aria-controls="app-menu"
             onClick={onMenuClick}
             className="glass-chip w-9 h-9 flex-shrink-0 rounded-xl flex items-center justify-center"
           >

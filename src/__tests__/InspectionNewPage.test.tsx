@@ -97,7 +97,7 @@ describe('InspectionNewPage', () => {
 
     const plusButton = screen.getByRole('button', { name: /aantal sleutels vermeerderen/i })
     const minusButton = screen.getByRole('button', { name: /aantal sleutels verminderen/i })
-    expect(screen.getByText('0 stuks')).toBeInTheDocument()
+    expect(screen.getByText('Aantal?')).toBeInTheDocument()
 
     fireEvent.click(plusButton)
     fireEvent.click(plusButton)

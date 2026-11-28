@@ -76,6 +76,8 @@ export interface Contract {
   landlordSignatureUrl?: string
   /** storage:// reference to the student's (or guardian's) signature PNG */
   studentSignatureUrl?: string
+  /** storage:// reference to the second student's (or their guardian's) signature PNG */
+  secondStudentSignatureUrl?: string
 }
 
 export interface Inspection {

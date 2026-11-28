@@ -143,9 +143,25 @@ describe('generateContractHtml', () => {
       contract: { ...CONTRACTS[0], signedAt: '2025-09-14T10:00:00.000Z' },
     })
 
-    expect(html).toContain('Handtekening wettelijke vertegenwoordiger / huurder')
+    expect(html).toContain('Handtekening wettelijke vertegenwoordiger van Senne Grobben')
     expect(html).toContain('Inge Grobben')
     expect(html).toContain('14/09/2025')
+  })
+
+  it('geeft elke huurder van een dubbele kamer een eigen handtekening (voogd voor de minderjarige)', () => {
+    const html = generateContractHtml({
+      ...mockBundle,
+      student: STUDENTS.find(student => student.id === 's-demo-student')!,
+      secondStudent: STUDENTS.find(student => student.id === 's-demo-second-student')!,
+      studentSignatureDataUrl: 'data:image/png;base64,eerste',
+      secondStudentSignatureDataUrl: 'data:image/png;base64,tweede',
+    })
+
+    expect(html).toContain('data:image/png;base64,eerste')
+    expect(html).toContain('data:image/png;base64,tweede')
+    expect(html).toContain('alt="Handtekening huurder"')
+    expect(html).toContain('alt="Handtekening wettelijke vertegenwoordiger van Senne Grobben"')
+    expect(html.match(/class="sign-line"/g)).toHaveLength(3)
   })
 
   it('laat inspectietoestanden uit het contractdocument wanneer er items zijn', () => {

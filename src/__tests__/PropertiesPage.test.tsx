@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import PropertiesPage from '../pages/PropertiesPage'
 
 function renderPage() {
@@ -65,6 +65,7 @@ describe('PropertiesPage', () => {
 
   it('verwijdert een vrije kamer', async () => {
     renderPage()
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
 
     fireEvent.click(await screen.findByRole('button', { name: 'Open Residentie De Linde' }))
     fireEvent.click(screen.getByRole('button', { name: 'Kamer 03 verwijderen' }))

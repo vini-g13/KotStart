@@ -1,108 +1,99 @@
 import { type RefObject, useEffect, useRef, useState } from 'react'
 import SignaturePad from 'signature_pad'
 import { X } from 'lucide-react'
+import { useDialog } from '../lib/useDialog'
+
+type PadKey = 'landlord' | 'student' | 'secondStudent'
 
 interface SignatureModalProps {
-  studentName: string
-  studentSignatureLabel?: string
-  onConfirm: (signatures: { landlord: string; student: string }) => void
+  /** One label per tenant, in order: the first student, then the second student of a double room. */
+  tenantLabels: string[]
+  onConfirm: (signatures: { landlord: string; student: string; secondStudent?: string }) => void
   onClose: () => void
 }
 
-export default function SignatureModal({ studentName, studentSignatureLabel, onConfirm, onClose }: SignatureModalProps) {
+export default function SignatureModal({ tenantLabels, onConfirm, onClose }: SignatureModalProps) {
+  const pads: Array<{ key: PadKey; label: string }> = [
+    { key: 'landlord', label: 'Handtekening verhuurder' },
+    { key: 'student', label: tenantLabels[0] ?? 'Handtekening huurder' },
+    ...(tenantLabels[1] ? [{ key: 'secondStudent' as const, label: tenantLabels[1] }] : []),
+  ]
   const landlordCanvasRef = useRef<HTMLCanvasElement>(null)
   const studentCanvasRef = useRef<HTMLCanvasElement>(null)
-  const landlordPadRef = useRef<SignaturePad | null>(null)
-  const studentPadRef = useRef<SignaturePad | null>(null)
-  const [emptyState, setEmptyState] = useState({ landlord: true, student: true })
+  const secondStudentCanvasRef = useRef<HTMLCanvasElement>(null)
+  const canvasRefs = { landlord: landlordCanvasRef, student: studentCanvasRef, secondStudent: secondStudentCanvasRef }
+  const padRefs = useRef<Partial<Record<PadKey, SignaturePad>>>({})
+  const [emptyState, setEmptyState] = useState<Record<PadKey, boolean>>({ landlord: true, student: true, secondStudent: true })
+  const hasSecond = pads.length === 3
 
   useEffect(() => {
-    function setupPad(
-      canvas: HTMLCanvasElement | null,
-      assignPad: (pad: SignaturePad) => void,
-      setEmpty: (isEmpty: boolean) => void,
-    ) {
-      if (!canvas) return
+    const created: SignaturePad[] = []
+    const entries: Array<[PadKey, HTMLCanvasElement | null]> = [
+      ['landlord', landlordCanvasRef.current],
+      ['student', studentCanvasRef.current],
+      ['secondStudent', secondStudentCanvasRef.current],
+    ]
+    for (const [key, canvas] of entries) {
+      if (!canvas) continue
       const ratio = Math.max(window.devicePixelRatio || 1, 1)
       canvas.width = canvas.offsetWidth * ratio
       canvas.height = canvas.offsetHeight * ratio
-      const ctx = canvas.getContext('2d')
-      if (ctx) ctx.scale(ratio, ratio)
+      canvas.getContext('2d')?.scale(ratio, ratio)
 
-      const pad = new SignaturePad(canvas, {
-        penColor: '#1e3a5f',
-        backgroundColor: 'rgb(255,255,255)',
-      })
-      pad.addEventListener('endStroke', () => setEmpty(pad.isEmpty()))
-      assignPad(pad)
+      const pad = new SignaturePad(canvas, { penColor: '#1e3a5f', backgroundColor: 'rgb(255,255,255)' })
+      pad.addEventListener('endStroke', () => setEmptyState(previous => ({ ...previous, [key]: pad.isEmpty() })))
+      padRefs.current[key] = pad
+      created.push(pad)
     }
+    return () => created.forEach(pad => pad.off())
+  }, [hasSecond])
 
-    setupPad(landlordCanvasRef.current, pad => { landlordPadRef.current = pad }, isEmpty => {
-      setEmptyState(previous => ({ ...previous, landlord: isEmpty }))
-    })
-    setupPad(studentCanvasRef.current, pad => { studentPadRef.current = pad }, isEmpty => {
-      setEmptyState(previous => ({ ...previous, student: isEmpty }))
-    })
-
-    return () => {
-      landlordPadRef.current?.off()
-      studentPadRef.current?.off()
-    }
-  }, [])
-
-  function handleClear(which: 'landlord' | 'student') {
-    const pad = which === 'landlord' ? landlordPadRef.current : studentPadRef.current
-    pad?.clear()
-    setEmptyState(previous => ({ ...previous, [which]: true }))
+  function handleClear(key: PadKey) {
+    padRefs.current[key]?.clear()
+    setEmptyState(previous => ({ ...previous, [key]: true }))
   }
+
+  const canConfirm = pads.every(pad => !emptyState[pad.key])
 
   function handleConfirm() {
-    if (
-      !landlordPadRef.current ||
-      !studentPadRef.current ||
-      landlordPadRef.current.isEmpty() ||
-      studentPadRef.current.isEmpty()
-    ) {
-      return
-    }
-
-    onConfirm({
-      landlord: landlordPadRef.current.toDataURL('image/png'),
-      student: studentPadRef.current.toDataURL('image/png'),
+    const images = pads.map(pad => {
+      const signaturePad = padRefs.current[pad.key]
+      return signaturePad && !signaturePad.isEmpty() ? signaturePad.toDataURL('image/png') : null
     })
+    if (images.some(image => image === null)) return
+    const [landlord, student, secondStudent] = images as string[]
+    onConfirm({ landlord, student, ...(secondStudent ? { secondStudent } : {}) })
   }
 
-  const canConfirm = !emptyState.landlord && !emptyState.student
+  const dialogRef = useDialog<HTMLDivElement>(onClose)
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
-      <div className="flex w-full max-w-lg flex-col gap-4 rounded-3xl border border-white/70 bg-white p-6 shadow-2xl">
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="signature-title" className="flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-3xl border border-white/70 bg-white p-6 shadow-2xl">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">Handtekeningen opslaan</h2>
+            <h2 id="signature-title" className="text-lg font-bold text-slate-900">Handtekeningen opslaan</h2>
             <p className="text-xs text-slate-500">Teken hieronder met vinger of muis</p>
           </div>
           <button
             type="button"
             onClick={onClose}
+            aria-label="Sluiten"
             className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-500 hover:bg-slate-200"
           >
             <X size={16} />
           </button>
         </div>
 
-        <SignatureBox
-          label="Handtekening verhuurder"
-          canvasRef={landlordCanvasRef}
-          isEmpty={emptyState.landlord}
-          onClear={() => handleClear('landlord')}
-        />
-        <SignatureBox
-          label={studentSignatureLabel ?? `Handtekening student (${studentName})`}
-          canvasRef={studentCanvasRef}
-          isEmpty={emptyState.student}
-          onClear={() => handleClear('student')}
-        />
+        {pads.map(pad => (
+          <SignatureBox
+            key={pad.key}
+            label={pad.label}
+            canvasRef={canvasRefs[pad.key]}
+            isEmpty={emptyState[pad.key]}
+            onClear={() => handleClear(pad.key)}
+          />
+        ))}
 
         <div className="flex gap-3">
           <button
@@ -137,7 +128,8 @@ function SignatureBox({
         <button
           type="button"
           onClick={onClear}
-          className="rounded-lg border border-slate-200 px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+          aria-label={`${label} wissen`}
+          className="shrink-0 rounded-lg border border-slate-200 px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50"
         >
           Wissen
         </button>
@@ -145,6 +137,7 @@ function SignatureBox({
       <div className="relative rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50">
         <canvas
           ref={canvasRef}
+          aria-label={`Tekenvak: ${label}`}
           className="h-36 w-full touch-none rounded-2xl"
           style={{ cursor: 'crosshair' }}
         />

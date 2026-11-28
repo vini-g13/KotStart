@@ -6,6 +6,8 @@ import { cn } from '../lib/cn'
 import { resizeImage } from '../lib/image'
 import { getContractBundleData, getInspectionCategories, saveInspectionData } from '../lib/data'
 import { DEFAULT_INSPECTION_CATEGORIES } from '../lib/mockData'
+import { isSupabaseConfigured } from '../lib/supabase'
+import { useLeaveWarning } from '../lib/useLeaveWarning'
 import type { InspectionMeterUnit, InspectionTemplateCategory, InspectionTemplateItem } from '../types'
 import StepIndicator from './wizard/StepIndicator'
 
@@ -107,6 +109,7 @@ export default function InspectionNewPage() {
     if (!state) return false
     if (item.type === 'count') return state.keyCount !== null
     if (item.type === 'meter') return state.meterValue !== null
+    if (state.condition === 'bad' || state.condition === 'unusable') return Boolean(state.photoUrl)
     return state.condition !== null
   }
 
@@ -148,6 +151,8 @@ export default function InspectionNewPage() {
     )
   }
 
+  useLeaveWarning(currentIndex > 0 && !isFinishing)
+
   async function handleNext() {
     if (!canProceed()) return
 
@@ -156,11 +161,18 @@ export default function InspectionNewPage() {
       return
     }
 
+    if (isFinishing) return
+    // A cold deep link has no contract: never save against a guessed id.
+    const contractId = inspectionContext?.contractId ?? (isSupabaseConfigured ? null : 'c1')
+    if (!contractId) {
+      setSaveError('Open de plaatsbeschrijving opnieuw vanaf het dashboard.')
+      return
+    }
     setIsFinishing(true)
     setSaveError(null)
     try {
       await saveInspectionData({
-        contractId: inspectionContext?.contractId ?? 'c1',
+        contractId,
         type: inspectionContext?.type ?? 'start',
         overviewPhotoUrls,
         items: buildInspectionItems(),
@@ -196,17 +208,10 @@ export default function InspectionNewPage() {
         <AnimatePresence mode="wait">
           <motion.div
             key={currentIndex}
-            drag="x"
-            dragConstraints={{ left: 0, right: 0 }}
-            dragElastic={0.12}
             initial={{ opacity: 0, x: 24 }}
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -24 }}
             transition={{ duration: 0.2 }}
-            onDragEnd={(_, info) => {
-              if (info.offset.x < -90 && canProceed() && !isFinishing) handleNext()
-              if (info.offset.x > 90 && !isFinishing) handleBack()
-            }}
             className="min-h-full p-4"
           >
             {!isFinalStep && currentCategory && (
@@ -240,16 +245,16 @@ export default function InspectionNewPage() {
                           <button
                             type="button"
                             aria-label={`Aantal ${item.name.toLowerCase()} verminderen`}
-                            disabled={(state.keyCount ?? 0) <= 0}
+                            disabled={state.keyCount === 0}
                             onClick={() =>
-                              updateItem(currentCategory.id, item.name, { keyCount: Math.max(0, (state.keyCount ?? 0) - 1) })
+                              updateItem(currentCategory.id, item.name, { keyCount: Math.max(0, (state.keyCount ?? 1) - 1) })
                             }
                             className="flex h-9 w-9 items-center justify-center rounded-full border border-white/90 bg-white/70 text-slate-600 disabled:cursor-not-allowed disabled:opacity-40"
                           >
                             <Minus size={15} />
                           </button>
                           <span className="min-w-[5.5rem] text-center text-sm font-bold text-slate-900">
-                            {`${state.keyCount ?? 0} ${(state.keyCount ?? 0) === 1 ? 'stuk' : 'stuks'}`}
+                            {state.keyCount === null ? 'Aantal?' : `${state.keyCount} ${state.keyCount === 1 ? 'stuk' : 'stuks'}`}
                           </span>
                           <button
                             type="button"
@@ -270,7 +275,7 @@ export default function InspectionNewPage() {
                             value={state.meterValue ?? ''}
                             onChange={event => {
                               const raw = event.target.value
-                              updateItem(currentCategory.id, item.name, { meterValue: raw === '' ? null : Number(raw) })
+                              updateItem(currentCategory.id, item.name, { meterValue: raw === "" || Number(raw) < 0 ? null : Number(raw) })
                             }}
                             className="w-full rounded-lg border border-white/90 bg-white px-3 py-2 text-sm font-semibold text-slate-900 outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20"
                           />
@@ -311,7 +316,9 @@ export default function InspectionNewPage() {
                                   alt={`Foto ${item.name}`}
                                   className="mb-3 h-28 w-full rounded-xl bg-slate-100 object-contain"
                                 />
-                              ) : null}
+                              ) : (
+                                <p className="mb-2 text-xs font-semibold text-orange-800">Voeg een foto toe om verder te gaan.</p>
+                              )}
                               <label
                                 aria-label={`Foto toevoegen voor ${item.name}`}
                                 className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-white/75 px-3 py-2 text-xs font-bold text-orange-700"
@@ -322,7 +329,7 @@ export default function InspectionNewPage() {
                                   type="file"
                                   accept="image/*"
                                   capture="environment"
-                                  className="hidden"
+                                  className="sr-only"
                                   onChange={event =>
                                     readImage(event, url => updateItem(currentCategory.id, item.name, { photoUrl: url }))
                                   }
@@ -379,7 +386,7 @@ export default function InspectionNewPage() {
                           accept="image/*"
                           capture="environment"
                           aria-label="Overzichtsfoto toevoegen"
-                          className="hidden"
+                          className="sr-only"
                           onChange={event => readImage(event, url => setOverviewPhotoUrls(previous => [...previous, url]))}
                         />
                       </label>

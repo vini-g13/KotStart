@@ -79,13 +79,13 @@ describe('getAvailableRoomsForRenewal', () => {
   it('sluit volle kamers uit, telt het te verlengen contract zelf niet mee', async () => {
     const rooms = await getAvailableRoomsForRenewal('p1', '2025–2026', 'c1')
 
-    expect(rooms.map(r => r.id)).toEqual(['r1', 'r3', 'r5', 'r6'])
+    expect(rooms.map(r => r.id)).toEqual(['r1', 'r3'])
   })
 
-  it('negeert draft-contracten en telt de eigen kamer van een ander contract niet mee', async () => {
+  it('telt concepten en beide studenten van een dubbele kamer mee, behalve het eigen contract', async () => {
     const rooms = await getAvailableRoomsForRenewal('p1', '2025–2026', 'c-demo-student')
 
-    expect(rooms.map(r => r.id)).toEqual(['r3', 'r5', 'r6'])
+    expect(rooms.map(r => r.id)).toEqual(['r3', 'r6'])
   })
 })
 
@@ -99,7 +99,7 @@ describe('getAvailableRoomsForNewContract', () => {
   it('sluit volle kamers uit voor een schooljaar met contracten', async () => {
     const rooms = await getAvailableRoomsForNewContract('p1', '2025–2026')
 
-    expect(rooms.map(r => r.id)).toEqual(['r3', 'r5', 'r6'])
+    expect(rooms.map(r => r.id)).toEqual(['r3'])
   })
 
   it('geeft geen kamers van andere panden terug', async () => {

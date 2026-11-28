@@ -9,8 +9,20 @@ import { MOCK_LANDLORD_PROFILE, PROPERTIES, SCHOOL_YEARS } from '../lib/mockData
 import { useAuth } from '../contexts/AuthContext'
 import { cn } from '../lib/cn'
 import type { LandlordProfile } from '../types'
+import { authErrorMessage } from '../lib/authErrors'
+import { isValidBelgianPostalCode } from '../lib/residence'
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+/** IBAN mod-97 check on the stored digits (check digits + BBAN), country letters as A=10..Z=35. */
+function isValidIban(country: string, digits: string): boolean {
+  if (!/^\d{14}$/.test(digits)) return false
+  const letters = [...country].map(char => char.charCodeAt(0) - 55).join('')
+  const numeric = digits.slice(2) + letters + digits.slice(0, 2)
+  return [...numeric].reduce((rest, char) => (rest * 10 + Number(char)) % 97, 0) === 1
+}
+
+const PHONE_REGEX = /^\+?[\d\s()./-]{8,20}$/
 
 const ACCOUNT_NAME_FIELDS: Array<{ key: 'firstName' | 'lastName'; label: string; placeholder: string }> = [
   { key: 'firstName', label: 'Voornaam', placeholder: 'Voornaam' },
@@ -96,8 +108,13 @@ export default function AccountPage() {
   }, [])
 
   const dirty = JSON.stringify(profile) !== JSON.stringify(initialProfile.current)
-  const ibanValid = profile.iban.length === 0 || profile.iban.length === (IBAN_LENGTH[profile.ibanCountry] ?? 14)
-  const canSave = profileLoaded && dirty && ibanValid
+  const ibanValid = profile.iban.length === 0 || isValidIban(profile.ibanCountry, profile.iban)
+  const fieldErrors = {
+    postalCode: profile.postalCode && !isValidBelgianPostalCode(profile.postalCode) ? 'Geen Belgische postcode (1000 tot 9999)' : null,
+    email: profile.email && !EMAIL_REGEX.test(profile.email.trim()) ? 'Vul een geldig e-mailadres in' : null,
+    phone: profile.phone && !PHONE_REGEX.test(profile.phone.trim()) ? 'Vul een geldig telefoonnummer in' : null,
+  }
+  const canSave = profileLoaded && dirty && ibanValid && !fieldErrors.postalCode && !fieldErrors.email && !fieldErrors.phone
 
   function handleProfileChange(key: Exclude<keyof LandlordProfile, 'ibanCountry'>, value: string) {
     setProfile(prev => ({ ...prev, [key]: value }))
@@ -146,7 +163,7 @@ export default function AccountPage() {
       setEmailEditMode(false)
       setEmailStatus(`Bevestigingsmail verstuurd naar ${newEmail}. Bevestig de wijziging via de link in de mail.`)
     } catch (err) {
-      setEmailError(err instanceof Error ? err.message : 'E-mailadres kon niet worden gewijzigd.')
+      setEmailError(authErrorMessage(err, 'E-mailadres kon niet worden gewijzigd.'))
     }
   }
 
@@ -168,7 +185,7 @@ export default function AccountPage() {
       setConfirmPassword('')
       setPasswordStatus('Wachtwoord gewijzigd.')
     } catch (err) {
-      setPasswordError(err instanceof Error ? err.message : 'Wachtwoord kon niet worden gewijzigd.')
+      setPasswordError(authErrorMessage(err, 'Wachtwoord kon niet worden gewijzigd.'))
     }
   }
 
@@ -254,8 +271,12 @@ export default function AccountPage() {
                     value={profile.postalCode}
                     onChange={event => handleProfileChange('postalCode', event.target.value)}
                     placeholder="Postcode"
+                    inputMode="numeric"
+                    aria-invalid={Boolean(fieldErrors.postalCode)}
+                    aria-describedby={fieldErrors.postalCode ? 'postalCode-error' : undefined}
                     className={`w-full min-w-0 ${INPUT_CLASS}`}
                   />
+                  {fieldErrors.postalCode && <p id="postalCode-error" className="text-xs text-amber-600">{fieldErrors.postalCode}</p>}
                 </div>
                 <div className="flex min-w-0 flex-col gap-1">
                   <label htmlFor="city" className={FIELD_LABEL_CLASS}>
@@ -279,12 +300,15 @@ export default function AccountPage() {
                   </label>
                   <input
                     id={key}
-                    type="text"
+                    type={key === 'email' ? 'email' : 'tel'}
                     value={profile[key]}
                     onChange={event => handleProfileChange(key, event.target.value)}
                     placeholder={placeholder}
+                    aria-invalid={Boolean(fieldErrors[key])}
+                    aria-describedby={fieldErrors[key] ? `${key}-error` : undefined}
                     className={INPUT_CLASS}
                   />
+                  {fieldErrors[key] && <p id={`${key}-error`} className="text-xs text-amber-600">{fieldErrors[key]}</p>}
                   {key === 'email' && (
                     <p className="text-xs text-slate-400">
                       Dit e-mailadres komt op het huurcontract te staan en kan afwijken van je inlog-e-mailadres.
@@ -321,6 +345,9 @@ export default function AccountPage() {
                   <p className="text-xs text-amber-600">
                     {profile.ibanCountry} rekeningnummer moet {IBAN_LENGTH[profile.ibanCountry] ?? 14} cijfers bevatten ({profile.iban.length}/{IBAN_LENGTH[profile.ibanCountry] ?? 14})
                   </p>
+                )}
+                {profile.iban.length === (IBAN_LENGTH[profile.ibanCountry] ?? 14) && !ibanValid && (
+                  <p className="text-xs text-amber-600">Dit rekeningnummer klopt niet. Controleer de cijfers.</p>
                 )}
               </div>
             </div>

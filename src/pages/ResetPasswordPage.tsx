@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
+import { authErrorMessage } from '../lib/authErrors'
 
 export default function ResetPasswordPage() {
   const { updatePassword } = useAuth()
@@ -114,7 +115,7 @@ export default function ResetPasswordPage() {
       setSuccess(true)
       setTimeout(() => navigate('/'), 2000)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Er is iets misgegaan.')
+      setError(authErrorMessage(err, 'Er is iets misgegaan.'))
     } finally {
       setSubmitting(false)
     }

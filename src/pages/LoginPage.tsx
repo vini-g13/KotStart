@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { Mail } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
+import { authErrorMessage } from '../lib/authErrors'
 
 export default function LoginPage() {
   const { user, loading, signIn, signUp, signInWithGoogle, resetPassword } = useAuth()
@@ -66,14 +67,21 @@ export default function LoginPage() {
 
   return (
     <div className="relative min-h-[100dvh] overflow-hidden">
+      {/* Wide screens: a blurred copy of the room fills the whole viewport, so the portrait art never leaves bare edges. */}
+      <img
+        src="/art/login-room.webp"
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 hidden h-full w-full scale-110 object-cover object-[50%_30%] opacity-70 blur-2xl sm:block [mask-image:linear-gradient(to_bottom,#000_55%,transparent)]"
+      />
       {/* Full-bleed artwork that fades into the app gradient; on wide screens the sides fade too. */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto h-[68dvh] max-w-xl sm:[mask-image:linear-gradient(to_right,transparent,#000_18%,#000_82%,transparent)]">
+      <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto h-[68dvh] max-w-xl sm:h-[88dvh] sm:max-w-3xl sm:[mask-image:linear-gradient(to_right,transparent,#000_22%,#000_78%,transparent)] sm:portrait:h-full sm:portrait:max-w-none sm:portrait:[mask-image:none]">
         <img
           src="/art/login-room.webp"
           alt=""
           width={720}
           height={964}
-          className="h-full w-full object-cover object-[50%_35%] [mask-image:linear-gradient(to_bottom,#000_45%,transparent_96%)]"
+          className="h-full w-full object-cover object-[50%_35%] [mask-image:linear-gradient(to_bottom,#000_45%,transparent_96%)] sm:portrait:[mask-image:linear-gradient(to_bottom,#000_62%,transparent)]"
         />
       </div>
 
@@ -261,28 +269,3 @@ function GoogleMark() {
   )
 }
 
-function authErrorMessage(error: unknown) {
-  if (!(error instanceof Error)) return 'Er is iets misgegaan'
-
-  const message = error.message.toLowerCase()
-  if (message.includes('load failed') || message.includes('failed to fetch')) {
-    return 'Verbinding met Supabase mislukt. Controleer je internetverbinding en probeer opnieuw.'
-  }
-  if (message.includes('email rate limit')) {
-    return 'Er zijn te veel registratiemails verstuurd. Wacht even en probeer opnieuw.'
-  }
-  if (message.includes('invalid') && message.includes('email')) {
-    return 'Gebruik een geldig e-mailadres, bijvoorbeeld naam@voorbeeld.be.'
-  }
-  if (message.includes('already registered') || message.includes('already been registered')) {
-    return 'Dit e-mailadres is al geregistreerd. Log in of gebruik wachtwoordherstel.'
-  }
-  if (message.includes('password')) {
-    return 'Gebruik een sterker wachtwoord.'
-  }
-  if (message.includes('database error')) {
-    return 'Er is een databasefout opgetreden. Neem contact op met de beheerder.'
-  }
-
-  return error.message
-}

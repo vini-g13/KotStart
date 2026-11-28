@@ -66,12 +66,34 @@ export default function InstitutionSelect({ value, onChange, id, ariaLabel }: In
           setQuery(event.target.value)
           setOpen(true)
         }}
-        onBlur={() => window.setTimeout(() => setOpen(false), 120)}
+        onKeyDown={event => {
+          if (event.key === 'Escape') setOpen(false)
+          if (event.key === 'ArrowDown') {
+            event.preventDefault()
+            ;(event.currentTarget.parentElement?.querySelector('ul button') as HTMLButtonElement | null)?.focus()
+          }
+        }}
+        onBlur={event => {
+          // Tabbing into the list keeps it open; only leaving the whole control closes it.
+          if (event.currentTarget.parentElement?.contains(event.relatedTarget as Node | null)) return
+          window.setTimeout(() => setOpen(false), 120)
+        }}
         placeholder="Zoek je onderwijsinstelling"
         className={cn(inputClass)}
       />
       {open && (
-        <ul className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border border-white/90 bg-white shadow-xl">
+        <ul
+          onKeyDown={event => {
+            if (event.key === 'Escape') setOpen(false)
+            const buttons = [...event.currentTarget.querySelectorAll('button')]
+            const index = buttons.indexOf(document.activeElement as HTMLButtonElement)
+            if (event.key === 'ArrowDown') { event.preventDefault(); buttons[Math.min(index + 1, buttons.length - 1)]?.focus() }
+            if (event.key === 'ArrowUp') { event.preventDefault(); buttons[Math.max(index - 1, 0)]?.focus() }
+          }}
+          onBlur={event => {
+            if (!event.currentTarget.parentElement?.contains(event.relatedTarget as Node | null)) setOpen(false)
+          }}
+          className="absolute z-20 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border border-white/90 bg-white shadow-xl">
           {filtered.map(name => (
             <li key={name}>
               <button

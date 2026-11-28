@@ -93,3 +93,13 @@ input, select, textarea {
     min-width: 44px;
   }
 }
+
+/* Keyboard focus must always be visible (WCAG 2.4.7). Outside @layer and !important, so the many
+   `outline-none` utilities on custom controls cannot hide it. Mouse and touch focus stays clean. */
+button:focus-visible, a:focus-visible, [role="button"]:focus-visible, summary:focus-visible,
+input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid #4f46e5 !important;
+  outline-offset: 2px;
+}
+/* Photo pickers: the real file input is visually hidden inside its label, so ring the label. */
+label:has(input[type="file"]:focus-visible) { outline: 2px solid #4f46e5; outline-offset: 2px; }

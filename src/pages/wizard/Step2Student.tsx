@@ -59,12 +59,12 @@ function fieldError(student: StudentFormData, field: keyof StudentFormData, requ
     return 'Vul een geldig e-mailadres in'
   }
   if (field === 'dateOfBirth' && student.dateOfBirth && !isValidDateOfBirth(student.dateOfBirth)) {
-    return 'Gebruik formaat dd-mm-jjjj'
+    return 'Geen geldige geboortedatum (dd-mm-jjjj)'
   }
   if (field === 'residencePostalCode' && student.residencePostalCode && !isValidBelgianPostalCode(student.residencePostalCode)) {
-    return 'Gebruik 4 cijfers (bijv. 9000)'
+    return 'Geen Belgische postcode (1000 tot 9999)'
   }
-  if (required && !student[field]) return 'Dit veld is verplicht'
+  if (required && !String(student[field] ?? '').trim()) return 'Dit veld is verplicht'
   return null
 }
 
@@ -185,7 +185,7 @@ function StudentForm({
           >
             <Camera size={13} />
             {student.photoUrl ? 'Foto wijzigen' : 'Foto toevoegen'}
-            <input type="file" accept="image/*" capture="user" className="hidden" onChange={handlePhotoChange} />
+            <input type="file" accept="image/*" capture="user" className="sr-only" onChange={handlePhotoChange} />
           </label>
           <p className="mt-1 text-xs text-slate-400">Selfie of portretfoto</p>
         </div>

@@ -5,6 +5,7 @@ import StepIndicator from './wizard/StepIndicator'
 import { createContractRenewal, getAvailableRoomsForRenewal, getContractBundleData, getHealthIndex, getLatestHealthIndex, getPropertyIndexation, nextSchoolYear, updateStudentData } from '../lib/data'
 import { calculateIndexedRentPure } from '../lib/indexation'
 import { cn } from '../lib/cn'
+import { isValidEmail } from './wizard/types'
 import type { Contract, Property, Room, Student } from '../types'
 
 interface RenewForm {
@@ -23,6 +24,7 @@ export default function ContractRenewPage() {
     contract: Contract
     room: Room
     student: Student
+    secondStudent?: Student
     property: Property
   } | null>(null)
   const [availableRooms, setAvailableRooms] = useState<Room[]>([])
@@ -129,7 +131,8 @@ export default function ContractRenewPage() {
 
   if (!bundle) return <Navigate to="/" replace />
 
-  const { contract, room, student, property } = bundle
+  const { contract, room, student, secondStudent, property } = bundle
+  const tenantNames = `${studentForm.firstName} ${studentForm.lastName}` + (secondStudent ? ` & ${secondStudent.firstName} ${secondStudent.lastName}` : '')
   const upcomingSchoolYear = nextSchoolYear(contract.schoolYear)
   const selectedRoom = availableRooms.find(availableRoom => availableRoom.id === form.roomId)
 
@@ -168,7 +171,8 @@ export default function ContractRenewPage() {
   }
 
   function canProceed() {
-    return Boolean(form.roomId && form.monthlyRent && form.fixedCosts && form.studentTax)
+    const amountsOk = [form.monthlyRent, form.fixedCosts, form.studentTax].every(value => value !== '' && Number(value) >= 0)
+    return Boolean(form.roomId && Number(form.monthlyRent) > 0 && amountsOk && isValidEmail(studentForm.email))
   }
 
   async function handleNext() {
@@ -221,7 +225,7 @@ export default function ContractRenewPage() {
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Contract verlengen</p>
               <h1 className="mt-1 text-2xl font-bold text-slate-900">
-                {student.firstName} {student.lastName}
+                {tenantNames}
               </h1>
               <p className="mt-1 text-sm font-medium text-slate-500">
                 Kamer {room.roomNumber}, {property.name}
@@ -296,6 +300,9 @@ export default function ContractRenewPage() {
                 ) : (
                   <ReadonlyField label="Student" value={`${studentForm.firstName} ${studentForm.lastName}`} />
                 )}
+                {secondStudent ? (
+                  <ReadonlyField label="Tweede student" value={`${secondStudent.firstName} ${secondStudent.lastName}`} />
+                ) : null}
               </div>
             </div>
 
@@ -383,7 +390,7 @@ export default function ContractRenewPage() {
 
             <SummaryCard
               rows={[
-                ['Student', `${studentForm.firstName} ${studentForm.lastName}`],
+                ['Student', tenantNames],
                 ['Pand', property.name],
                 ['Kamer', selectedRoom?.roomNumber ?? room.roomNumber],
                 ['Schooljaar', upcomingSchoolYear],

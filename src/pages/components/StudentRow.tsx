@@ -53,7 +53,7 @@ export default function StudentRow({
       <div className="flex items-center gap-1.5 w-[136px] justify-end flex-shrink-0">
         <button
           type="button"
-          aria-label="Startplaatsbeschrijving"
+          aria-label={`Startplaatsbeschrijving${row.startInspectionDone ? ', klaar' : row.inspectionTokenStatus === 'submitted' ? ', ingediend door student, na te kijken' : row.inspectionTokenStatus === 'pending' ? ', wacht op student' : ''}`}
           onClick={() => onStartInspection(row.contractId)}
           className={cn(
             'btn-action',
@@ -65,7 +65,7 @@ export default function StudentRow({
           )}
         >
           <ClipboardList size={15} className={row.startInspectionDone ? 'text-green-100' : 'text-start-green'} />
-          <span className="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 rounded-full bg-gradient-to-br from-green-400 to-green-700 text-white text-[7px] font-black flex items-center justify-center border-[1.5px] border-white">
+          <span aria-hidden="true" className="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 rounded-full bg-gradient-to-br from-green-400 to-green-700 text-white text-[7px] font-black flex items-center justify-center border-[1.5px] border-white">
             {row.startInspectionDone ? (
               <svg width="7" height="7" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="2 6 5 9 10 3" /></svg>
             ) : row.inspectionTokenStatus === 'submitted' ? (
@@ -80,7 +80,7 @@ export default function StudentRow({
 
         <button
           type="button"
-          aria-label="Contract verlengen"
+          aria-label={`Contract verlengen${row.renewDone ? ', verlengd' : ''}`}
           onClick={() => onRenew(row.contractId)}
           className={cn('btn-action', row.renewDone ? 'btn-action-renew-done' : 'btn-action-renew')}
         >
@@ -89,12 +89,12 @@ export default function StudentRow({
 
         <button
           type="button"
-          aria-label="Eindplaatsbeschrijving"
+          aria-label={`Eindplaatsbeschrijving${row.endInspectionDone ? ', klaar' : ''}`}
           onClick={() => onEndInspection(row.contractId)}
           className={cn('btn-action', row.endInspectionDone ? 'btn-action-end-done' : 'btn-action-end')}
         >
           <ClipboardCheck size={15} className={row.endInspectionDone ? 'text-purple-100' : 'text-end-purple'} />
-          <span className="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 rounded-full bg-gradient-to-br from-purple-400 to-purple-700 text-white text-[7px] font-black flex items-center justify-center border-[1.5px] border-white">
+          <span aria-hidden="true" className="absolute -top-1.5 -right-1.5 w-3.5 h-3.5 rounded-full bg-gradient-to-br from-purple-400 to-purple-700 text-white text-[7px] font-black flex items-center justify-center border-[1.5px] border-white">
             E
           </span>
         </button>

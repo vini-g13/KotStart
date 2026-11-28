@@ -163,6 +163,13 @@ Live: app (Railway), landing (Railway), migration `20261128130000_admin_stats.sq
   - `http://localhost:5173/**` is still in the production redirect list; remove it when local testing against production is no longer needed.
   - Google login: Vincent follows `docs/google-login-instellen.md`.
   - Check the Resend data region (EU), and keep a record of processing activities (art. 30) and a data-breach procedure.
+  - **Mail sender (for the colleague, logged 2026-11-28):** the Supabase secrets are `RESEND_FROM_NAME = KotStart` and `RESEND_FROM_EMAIL = contact@kotklusser.be` (checked by hash). Inboxes therefore show the name "KotStart", but the address behind it is kotklusser.be. The fix:
+    1. Verify `kotstart.be` in Resend (SPF, DKIM, MX).
+    2. Set `RESEND_FROM_EMAIL` to an address on that domain, for example `contact@kotstart.be`.
+    3. Change the sender in the Auth SMTP settings too.
+    4. Send a test mail and check that the address shows `@kotstart.be`.
+  - **Pricing:** KotStart is free for now (owner, 2026-11-28).
+  - **Demo data for new accounts:** each sign-up gets the pand "Demo" with student "Jan Jans" and one contract in the current school year (`20261128210000_demo_jan_jans.sql`, applied). Existing "Vincent Grobben" demo rows have been renamed.
 
 ## 6. Deploy plan (Railway)
 

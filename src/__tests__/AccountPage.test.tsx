@@ -171,7 +171,7 @@ describe('AccountPage', () => {
       target: { value: 'Ferson' },
     })
     fireEvent.change(screen.getByLabelText('Bankrekeningnummer'), {
-      target: { value: '12 3456 7890 1234' },
+      target: { value: '68 5390 0754 7034' },
     })
 
     expect(screen.getByText('Geert')).toBeInTheDocument()

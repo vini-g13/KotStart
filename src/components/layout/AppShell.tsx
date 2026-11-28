@@ -33,15 +33,18 @@ export default function AppShell({
 
   useEffect(() => {
     let cancelled = false
-    getSchoolYears().then(years => {
-      if (!cancelled) setSchoolYears(years)
-    })
+    getSchoolYears()
+      .then(years => {
+        if (!cancelled && years.length) setSchoolYears(years)
+      })
+      .catch(() => { /* keep the years we were given */ })
     return () => {
       cancelled = true
     }
   }, [])
 
-  const selectedProperty = properties.find(p => p.id === propertyId) ?? properties[0] ?? PROPERTIES[0]
+  const selectedProperty = properties.find(p => p.id === propertyId) ?? properties[0]
+  const [addingYear, setAddingYear] = useState(false)
 
   function handlePropertyChange(name: string) {
     const found = properties.find(p => p.name === name)
@@ -49,15 +52,19 @@ export default function AppShell({
   }
 
   async function handleAddSchoolYear() {
+    if (addingYear) return
+    setAddingYear(true)
     const last = schoolYears[schoolYears.length - 1] ?? schoolYear
     const newYear = nextSchoolYear(last)
-    const updated = await addSchoolYear(newYear)
-    if (updated) {
-      setSchoolYears(updated)
-    } else {
-      setSchoolYears(prev => (prev.includes(newYear) ? prev : [...prev, newYear]))
+    try {
+      const updated = await addSchoolYear(newYear)
+      setSchoolYears(updated ?? (prev => (prev.includes(newYear) ? prev : [...prev, newYear])))
+      onSchoolYearChange(newYear)
+    } catch (err) {
+      console.error('Schooljaar toevoegen mislukt:', err)
+    } finally {
+      setAddingYear(false)
     }
-    onSchoolYearChange(newYear)
   }
 
   return (
@@ -67,7 +74,7 @@ export default function AppShell({
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         <TopBar
           schoolYear={schoolYear}
-          propertyName={selectedProperty.name}
+          propertyName={selectedProperty?.name ?? 'Nog geen pand'}
           schoolYears={schoolYears}
           propertyNames={properties.map(p => p.name)}
           onSchoolYearChange={onSchoolYearChange}

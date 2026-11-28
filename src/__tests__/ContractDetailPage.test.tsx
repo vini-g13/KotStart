@@ -105,6 +105,23 @@ describe('ContractDetailPage', () => {
     expect(vi.mocked(sendContractEmail).mock.calls[0][2]).toContain('data:image/png;base64,bGFuZGxvcmQ=')
   })
 
+  it('vraagt opnieuw te tekenen als de tweede huurder van een dubbele kamer nog niet getekend heeft', async () => {
+    const base = await getContractBundleData('c-demo-student')
+    vi.mocked(getContractBundleData).mockResolvedValueOnce({
+      ...base!,
+      contract: { ...base!.contract, status: 'signed' },
+      landlordSignatureDataUrl: 'data:image/png;base64,bGFuZGxvcmQ=',
+      studentSignatureDataUrl: 'data:image/png;base64,c3R1ZGVudA==',
+    })
+    renderPage('/contracts/c-demo-student')
+    const sendsBefore = vi.mocked(sendContractEmail).mock.calls.length
+
+    fireEvent.click(await screen.findByRole('button', { name: /^versturen$/i }))
+
+    expect(await screen.findByRole('dialog', { name: 'Handtekeningen opslaan' })).toBeInTheDocument()
+    expect(vi.mocked(sendContractEmail).mock.calls).toHaveLength(sendsBefore)
+  })
+
   it('toont na opslaan als concept een status zonder dashboardknop', async () => {
     renderPage('/contracts/c1', { savedDraft: true })
 
@@ -234,7 +251,7 @@ describe('ContractDetailPage', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: /verwijderen/i }))
 
-    expect(screen.getByRole('dialog', { name: /student verwijderen/i })).toBeInTheDocument()
+    expect(screen.getByRole('alertdialog', { name: /student verwijderen/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /nee, behouden/i })).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /ja, verwijderen/i }))
@@ -248,7 +265,7 @@ describe('ContractDetailPage', () => {
     expect(await screen.findByRole('heading', { name: 'Vincent Grobben' })).toBeInTheDocument()
     expect(screen.getByText('Senne Grobben')).toBeInTheDocument()
     expect(screen.getByText(/Minderjarig — voogd: Inge Grobben/)).toBeInTheDocument()
-    expect(screen.getByText('Handtekeningen verhuurder en wettelijke vertegenwoordiger')).toBeInTheDocument()
+    expect(screen.getByText('Handtekeningen verhuurder, student en wettelijke vertegenwoordiger')).toBeInTheDocument()
   })
 
   it('toont één studentkop zonder voogdnotitie wanneer er geen tweede bewoner is (c1)', async () => {

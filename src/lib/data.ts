@@ -67,6 +67,7 @@ interface ContractRow {
   student_tax?: number | string | null
   landlord_signature_url?: string | null
   student_signature_url?: string | null
+  second_student_signature_url?: string | null
 }
 
 interface InspectionRow {
@@ -223,6 +224,23 @@ async function uploadDataUrl(bucket: string, folder: string, value: string | nul
   if (error) throw error
 
   return `storage://${bucket}/${path}`
+}
+
+/** Best effort: removes our own storage:// files (personal data) after their rows are gone. */
+async function removeStorageRefs(values: Array<string | null | undefined>): Promise<void> {
+  const byBucket = new Map<string, string[]>()
+  for (const ref of values.map(value => parseStorageReference(value))) {
+    if (ref) byBucket.set(ref.bucket, [...(byBucket.get(ref.bucket) ?? []), ref.path])
+  }
+  await Promise.all([...byBucket].map(async ([bucket, paths]) => {
+    const { error } = await supabase.storage.from(bucket).remove(paths)
+    if (error) console.error(`Bestanden verwijderen uit ${bucket} mislukt:`, error)
+  }))
+}
+
+function friendlyWriteError(error: { code?: string; message?: string }): Error {
+  if (error.code === '23505') return new Error('Deze student heeft al een contract voor deze kamer in dit schooljaar.')
+  return new Error(error.message || 'Opslaan mislukt. Probeer het opnieuw.')
 }
 
 function parseStorageReference(value: string | null | undefined): { bucket: string; path: string } | null {
@@ -398,6 +416,7 @@ function mapContract(row: ContractRow): Contract {
     studentTax: row.student_tax != null ? asNumber(row.student_tax) : undefined,
     landlordSignatureUrl: row.landlord_signature_url ?? undefined,
     studentSignatureUrl: row.student_signature_url ?? undefined,
+    secondStudentSignatureUrl: row.second_student_signature_url ?? undefined,
   }
 }
 
@@ -438,6 +457,22 @@ async function mapInspectionItemWithAssets(row: InspectionItemRow): Promise<Insp
     ...mapInspectionItem(row),
     photoUrl: await resolveStorageUrl(row.photo_url),
   }
+}
+
+/** School years run from September to August: on 28 Nov 2026 this is 2026–2027. */
+export function currentSchoolYear(today = new Date()): string {
+  const start = today.getMonth() >= 8 ? today.getFullYear() : today.getFullYear() - 1
+  return `${start}–${start + 1}`
+}
+
+/** Keeps the preferred year when it exists, else the current one, else the latest year that has started. */
+export function pickSchoolYear(years: string[], preferred?: string | null, today = new Date()): string {
+  if (preferred && years.includes(preferred)) return preferred
+  const current = currentSchoolYear(today)
+  if (years.includes(current)) return current
+  const startOf = (year: string) => Number(year.match(/^(\d{4})/)?.[1] ?? 0)
+  const started = years.filter(year => startOf(year) <= startOf(current))
+  return started[started.length - 1] ?? years[0] ?? current
 }
 
 export function nextSchoolYear(current: string): string {
@@ -612,13 +647,10 @@ function isRoomAvailable(
   contracts: Contract[],
   excludeContractId?: string,
 ): boolean {
-  const occupants = contracts.filter(
-    contract =>
-      contract.roomId === room.id &&
-      contract.schoolYear === schoolYear &&
-      contract.id !== excludeContractId &&
-      (contract.status === 'signed' || contract.status === 'sent'),
-  ).length
+  // Drafts reserve the room too: the database trigger enforce_room_capacity applies the same rule.
+  const occupants = contracts
+    .filter(contract => contract.roomId === room.id && contract.schoolYear === schoolYear && contract.id !== excludeContractId)
+    .reduce((sum, contract) => sum + (contract.secondStudentId ? 2 : 1), 0)
   return occupants < ROOM_CAPACITY[room.roomType]
 }
 
@@ -737,12 +769,13 @@ export async function getContractBundleData(contractId: string | undefined) {
       : []
   }
 
-  const [landlord, landlordSignatureDataUrl, studentSignatureDataUrl] = await Promise.all([
+  const [landlord, landlordSignatureDataUrl, studentSignatureDataUrl, secondStudentSignatureDataUrl] = await Promise.all([
     getLandlordProfile(),
     resolveStorageDataUrl(contract.landlordSignatureUrl),
     resolveStorageDataUrl(contract.studentSignatureUrl),
+    resolveStorageDataUrl(contract.secondStudentSignatureUrl),
   ])
-  return { contract, room, student, secondStudent, property, startInspection, startInspectionItems, endInspection, endInspectionItems, landlord, landlordSignatureDataUrl, studentSignatureDataUrl }
+  return { contract, room, student, secondStudent, property, startInspection, startInspectionItems, endInspection, endInspectionItems, landlord, landlordSignatureDataUrl, studentSignatureDataUrl, secondStudentSignatureDataUrl }
 }
 
 export async function getInspectionData(inspectionId: string | undefined): Promise<{ inspection: Inspection; items: InspectionItem[] } | null> {
@@ -1177,7 +1210,10 @@ export async function createContractDraft(input: CreateContractDraftInput): Prom
     )
     .select()
 
-  if (studentError) throw studentError
+  if (studentError) {
+    await removeStorageRefs(studentsWithUploadedPhotos.map(student => student.photoUrl))
+    throw studentError
+  }
 
   const students = (insertedStudents as StudentRow[]).map(mapStudent)
   const primaryStudent = students[0]
@@ -1198,6 +1234,12 @@ export async function createContractDraft(input: CreateContractDraftInput): Prom
     .select()
     .single()
 
+  // Without a contract the new students and their photos would be orphaned personal data.
+  const cleanUp = async () => {
+    await supabase.from('students').delete().in('id', students.map(student => student.id))
+    await removeStorageRefs(studentsWithUploadedPhotos.map(student => student.photoUrl))
+  }
+
   if (isMissingColumnError(contractError)) {
     const { data: fallbackContract, error: fallbackError } = await supabase
       .from('contracts')
@@ -1211,11 +1253,11 @@ export async function createContractDraft(input: CreateContractDraftInput): Prom
       .select()
       .single()
 
-    if (fallbackError) throw fallbackError
+    if (fallbackError) { await cleanUp(); throw friendlyWriteError(fallbackError) }
     return (fallbackContract as ContractRow).id
   }
 
-  if (contractError) throw contractError
+  if (contractError) { await cleanUp(); throw friendlyWriteError(contractError) }
   return (insertedContract as ContractRow).id
 }
 
@@ -1226,15 +1268,20 @@ const SIGNATURE_BUCKET = 'contract-signatures'
  * sending keeps them. Returns persisted=false when they could only be kept in memory (demo mode, or the
  * 20261128120000 migration is not applied yet).
  */
-export async function signContract(contractId: string, signatures: { landlord: string; student: string }): Promise<{ persisted: boolean }> {
+export async function signContract(
+  contractId: string,
+  signatures: { landlord: string; student: string; secondStudent?: string },
+): Promise<{ persisted: boolean }> {
   if (!isSupabaseConfigured) return { persisted: false }
 
   let landlordRef: string | null
   let studentRef: string | null
+  let secondStudentRef: string | null
   try {
-    ;[landlordRef, studentRef] = await Promise.all([
+    ;[landlordRef, studentRef, secondStudentRef] = await Promise.all([
       uploadDataUrl(SIGNATURE_BUCKET, contractId, signatures.landlord),
       uploadDataUrl(SIGNATURE_BUCKET, contractId, signatures.student),
+      signatures.secondStudent ? uploadDataUrl(SIGNATURE_BUCKET, contractId, signatures.secondStudent) : Promise.resolve(null),
     ])
   } catch (err) {
     // shortcut: tolerate a missing bucket until the migration is applied; drop this branch afterwards.
@@ -1245,7 +1292,13 @@ export async function signContract(contractId: string, signatures: { landlord: s
 
   const { error } = await supabase
     .from('contracts')
-    .update({ status: 'signed', signed_at: new Date().toISOString(), landlord_signature_url: landlordRef, student_signature_url: studentRef })
+    .update({
+      status: 'signed',
+      signed_at: new Date().toISOString(),
+      landlord_signature_url: landlordRef,
+      student_signature_url: studentRef,
+      second_student_signature_url: secondStudentRef,
+    })
     .eq('id', contractId)
 
   if (isMissingColumnError(error)) {
@@ -1418,14 +1471,19 @@ export async function deleteContractBundleData(contractId: string): Promise<void
 
   const { data: inspectionsData, error: inspectionSelectError } = await supabase
     .from('inspections')
-    .select('id')
+    .select('id, overview_photo_urls')
     .eq('contract_id', contractId)
 
   if (inspectionSelectError) throw inspectionSelectError
 
   const inspectionIds = ((inspectionsData as Array<{ id: string }> | null) ?? []).map(inspection => inspection.id)
 
+  const photoRefs: Array<string | null> = ((inspectionsData as Array<{ overview_photo_urls: string[] | null }> | null) ?? [])
+    .flatMap(inspection => inspection.overview_photo_urls ?? [])
+
   if (inspectionIds.length > 0) {
+    const { data: itemPhotos } = await supabase.from('inspection_items').select('photo_url').in('inspection_id', inspectionIds)
+    photoRefs.push(...((itemPhotos as Array<{ photo_url: string | null }> | null) ?? []).map(item => item.photo_url))
     const { error: itemError } = await supabase
       .from('inspection_items')
       .delete()
@@ -1446,7 +1504,7 @@ export async function deleteContractBundleData(contractId: string): Promise<void
   if (contractError) throw contractError
 
   // Signatures are personal data: remove them with the contract. Best effort, the contract is already gone.
-  const signaturePaths = [bundle.contract.landlordSignatureUrl, bundle.contract.studentSignatureUrl]
+  const signaturePaths = [bundle.contract.landlordSignatureUrl, bundle.contract.studentSignatureUrl, bundle.contract.secondStudentSignatureUrl]
     .map(value => parseStorageReference(value))
     .filter((ref): ref is { bucket: string; path: string } => ref?.bucket === SIGNATURE_BUCKET)
     .map(ref => ref.path)
@@ -1454,6 +1512,8 @@ export async function deleteContractBundleData(contractId: string): Promise<void
     const { error: removeError } = await supabase.storage.from(SIGNATURE_BUCKET).remove(signaturePaths)
     if (removeError) console.error('Handtekeningen verwijderen mislukt:', removeError)
   }
+
+  await removeStorageRefs(photoRefs)
 
   if (studentIds.length === 0) return
 
@@ -1470,11 +1530,13 @@ export async function deleteContractBundleData(contractId: string): Promise<void
       .map(row => ({ studentId: row.student_id, secondStudentId: row.second_student_id ?? undefined })),
   )
   if (orphanIds.length > 0) {
+    const { data: orphanPhotos } = await supabase.from('students').select('photo_url').in('id', orphanIds)
     const { error: studentError } = await supabase
       .from('students')
       .delete()
       .in('id', orphanIds)
     if (studentError) throw studentError
+    await removeStorageRefs(((orphanPhotos as Array<{ photo_url: string | null }> | null) ?? []).map(row => row.photo_url))
   }
 }
 
@@ -1528,7 +1590,11 @@ export async function saveInspectionData(input: SaveInspectionInput): Promise<st
       })),
     )
 
-    if (itemError) throw itemError
+    if (itemError) {
+      // An inspection without items would show as done on the dashboard; remove it so a retry starts clean.
+      await supabase.from('inspections').delete().eq('id', inspectionId)
+      throw itemError
+    }
   }
 
   return inspectionId
@@ -1608,7 +1674,7 @@ export function assertSafePhotoUrls(urls: unknown[]): void {
 
 export async function approveInspectionToken(
   tokenId: string,
-  contractId: string,
+  _contractId: string, // the RPC takes the contract from the token row itself
   type: 'start' | 'end',
   landlordItems: Array<Record<string, unknown>>,
   studentItems: Array<Record<string, unknown>>,
@@ -1619,41 +1685,14 @@ export async function approveInspectionToken(
   const allItems = [...landlordItems, ...studentItems]
   assertSafePhotoUrls([...studentPhotoUrls, ...allItems.map(item => item.photoUrl).filter(url => url != null)])
 
-  const { data: inspData, error: inspError } = await supabase
-    .from('inspections')
-    .insert({
-      contract_id: contractId,
-      type,
-      overview_photo_urls: studentPhotoUrls,
-    })
-    .select('id')
-    .single()
-
-  if (inspError) throw inspError
-
-  const itemRows = allItems.map(item => ({
-    inspection_id: inspData.id,
-    category: item.category as string,
-    item_name: item.itemName as string,
-    condition: (item.condition as string) ?? null,
-    key_count: (item.keyCount as number) ?? null,
-    meter_value: (item.meterValue as number) ?? null,
-    meter_unit: (item.meterUnit as string) ?? null,
-    photo_url: (item.photoUrl as string) ?? null,
-  }))
-
-  const insertItems = itemRows.length > 0
-    ? supabase.from('inspection_items').insert(itemRows)
-    : Promise.resolve({ error: null })
-
-  const updateToken = supabase
-    .from('inspection_tokens')
-    .update({ status: 'approved', reviewed_at: new Date().toISOString() })
-    .eq('id', tokenId)
-
-  const [itemsResult, updateResult] = await Promise.all([insertItems, updateToken])
-  if (itemsResult.error) throw itemsResult.error
-  if (updateResult.error) throw updateResult.error
+  // One transaction in the database: the token is only approved together with the inspection and its items.
+  const { error } = await supabase.rpc('approve_inspection_token', {
+    p_token_id: tokenId,
+    p_type: type,
+    p_items: allItems,
+    p_photo_urls: studentPhotoUrls,
+  })
+  if (error) throw new Error(error.message)
 }
 
 export async function sendInspectionDelegationEmail(
@@ -1673,34 +1712,9 @@ export async function sendInspectionDelegationEmail(
 export async function rejectInspectionToken(tokenId: string): Promise<string | null> {
   if (!isSupabaseConfigured) return null
 
-  const { data: oldToken, error: fetchError } = await supabase
-    .from('inspection_tokens')
-    .select('contract_id, property_id, owner_id, landlord_items')
-    .eq('id', tokenId)
-    .single()
-
-  if (fetchError || !oldToken) throw new Error('Token niet gevonden')
-
-  const { error: rejectError } = await supabase
-    .from('inspection_tokens')
-    .update({ status: 'rejected', reviewed_at: new Date().toISOString() })
-    .eq('id', tokenId)
-
-  if (rejectError) throw rejectError
-
-  const { data: newToken, error: createError } = await supabase
-    .from('inspection_tokens')
-    .insert({
-      contract_id: oldToken.contract_id,
-      property_id: oldToken.property_id,
-      owner_id: oldToken.owner_id,
-      landlord_items: oldToken.landlord_items,
-    })
-    .select('token')
-    .single()
-
-  if (createError) throw createError
-  return newToken.token as string
+  const { data, error } = await supabase.rpc('reject_inspection_token', { p_token_id: tokenId })
+  if (error) throw new Error(error.message)
+  return data as string
 }
 
 // --- Health Index ---

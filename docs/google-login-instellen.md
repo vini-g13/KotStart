@@ -82,6 +82,8 @@ railway up --service "KotStart PWA" --ci
 
 De variabele wordt bij de build in de app gebakken, dus zonder nieuwe deploy verschijnt de knop niet.
 
+Zet daarna op de landingpage (`landing/index.html`, vraag "Werkt KotStart ook op mijn computer?") de zin terug: "Inloggen kan met e-mail en wachtwoord of met je Google-account." Deploy de landing met `railway up landing --path-as-root --service "KotStart Landingpage" --ci`.
+
 ## 7. Testen
 
 1. Open <https://app.kotstart.be/login> in een privévenster.

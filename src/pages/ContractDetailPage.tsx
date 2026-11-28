@@ -3,9 +3,10 @@ import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Building2, CalendarPlus, Check, ClipboardList, Download, Home, Trash2, User } from 'lucide-react'
 import { deleteContractBundleData, getContractBundleData, saveConceptSentAt, sendContractEmail, signContract, updateContractStatus } from '../lib/data'
 import { cn } from '../lib/cn'
+import { useDialog } from '../lib/useDialog'
 import { formatAddress } from '../lib/residence'
 import type { Contract, Inspection, InspectionItem, LandlordProfile, Property, Room, Student } from '../types'
-import { generateContractHtml, generateContractPdfBase64, printContractDocument } from '../lib/pdfDocuments'
+import { generateContractHtml, generateContractPdfBase64, printContractDocument, signatoryFor } from '../lib/pdfDocuments'
 import SignatureModal from '../components/SignatureModal'
 import { isMinor } from './wizard/types'
 
@@ -15,18 +16,11 @@ const ROOM_TYPE_LABEL = {
   double: 'Dubbel',
 }
 
-function signatureLabelFor(student: Student, secondStudent?: Student): string {
-  const guardians = [student, secondStudent]
-    .filter((person): person is Student => Boolean(person?.guardianName))
-    .map(person => person.guardianName!)
-
-  if (guardians.length > 0) {
-    return `Handtekening wettelijke vertegenwoordiger (${guardians.join(' en ')})`
-  }
-
-  return secondStudent
-    ? `Handtekening huurders (${student.firstName} ${student.lastName} en ${secondStudent.firstName} ${secondStudent.lastName})`
-    : `Handtekening student (${student.firstName} ${student.lastName})`
+function signatureProgressLabelFor(tenants: Student[]): string {
+  const roles = tenants.map(person => (signatoryFor(person).isGuardian ? 'wettelijke vertegenwoordiger' : 'student'))
+  if (roles.length === 1) return `Handtekeningen verhuurder en ${roles[0]}`
+  if (roles[0] === roles[1]) return `Handtekeningen verhuurder en beide ${roles[0] === 'student' ? 'studenten' : 'wettelijke vertegenwoordigers'}`
+  return `Handtekeningen verhuurder, ${roles.join(' en ')}`
 }
 
 export default function ContractDetailPage() {
@@ -46,6 +40,7 @@ export default function ContractDetailPage() {
     landlord?: LandlordProfile
     landlordSignatureDataUrl?: string
     studentSignatureDataUrl?: string
+    secondStudentSignatureDataUrl?: string
   } | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -53,7 +48,8 @@ export default function ContractDetailPage() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [landlordSignatureDataUrl, setLandlordSignatureDataUrl] = useState<string | undefined>(undefined)
   const [studentSignatureDataUrl, setStudentSignatureDataUrl] = useState<string | undefined>(undefined)
-  const [, setSignStatus] = useState<'idle' | 'signing' | 'error'>('idle')
+  const [secondStudentSignatureDataUrl, setSecondStudentSignatureDataUrl] = useState<string | undefined>(undefined)
+  const [signStatus, setSignStatus] = useState<'idle' | 'signing' | 'error'>('idle')
   const [sendStatus, setSendStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
   const [conceptSendStatus, setConceptSendStatus] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle')
   const [deleteStatus, setDeleteStatus] = useState<'idle' | 'deleting' | 'error'>('idle')
@@ -71,6 +67,7 @@ export default function ContractDetailPage() {
           setBundle(nextBundle)
           setLandlordSignatureDataUrl(nextBundle?.landlordSignatureDataUrl)
           setStudentSignatureDataUrl(nextBundle?.studentSignatureDataUrl)
+          setSecondStudentSignatureDataUrl(nextBundle?.secondStudentSignatureDataUrl)
         }
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : 'Contract kon niet geladen worden')
@@ -100,13 +97,15 @@ export default function ContractDetailPage() {
 
   const signedDone = contract.status === 'signed' || contract.status === 'sent'
   const sentDone = contract.status === 'sent'
-  const requiresGuardianSignature = [student, secondStudent].some(person => Boolean(person?.guardianName))
-  const signatureProgressLabel = requiresGuardianSignature
-    ? 'Handtekeningen verhuurder en wettelijke vertegenwoordiger'
-    : 'Handtekeningen verhuurder en student'
+  const tenants = secondStudent ? [student, secondStudent] : [student]
+  const signatureProgressLabel = signatureProgressLabelFor(tenants)
+  const signatureParties = tenants.map(person => {
+    const signatory = signatoryFor(person)
+    return signatory.isGuardian ? `${signatory.title} (${signatory.name})` : `Handtekening huurder (${signatory.name})`
+  })
   const savedDraft = (location.state as { savedDraft?: boolean } | null)?.savedDraft === true
 
-  async function handleSignatureConfirm(signatures: { landlord: string; student: string }) {
+  async function handleSignatureConfirm(signatures: { landlord: string; student: string; secondStudent?: string }) {
     setShowSignatureModal(false)
     setSignStatus('signing')
     try {
@@ -114,6 +113,7 @@ export default function ContractDetailPage() {
       setStatusMessage(null)
       setLandlordSignatureDataUrl(signatures.landlord)
       setStudentSignatureDataUrl(signatures.student)
+      setSecondStudentSignatureDataUrl(signatures.secondStudent)
       setBundle(prev => prev ? { ...prev, contract: { ...prev.contract, status: 'signed', signedAt: new Date().toISOString() } } : null)
       setSignStatus('idle')
     } catch (err) {
@@ -123,6 +123,7 @@ export default function ContractDetailPage() {
   }
 
   async function handleSendConcept() {
+    if (conceptSendStatus === 'sending') return
     if (!student.email) {
       setConceptSendStatus('error')
       setStatusMessage('Geen e-mailadres gevonden voor deze student.')
@@ -155,13 +156,14 @@ export default function ContractDetailPage() {
   }
 
   async function handleSend() {
+    if (sendStatus === 'sending') return
     if (!student.email) {
       setSendStatus('error')
       setStatusMessage('Geen e-mailadres gevonden voor deze student.')
       return
     }
     // Never send a signed contract without the signature images (e.g. signed before signatures were stored).
-    if (!landlordSignatureDataUrl || !studentSignatureDataUrl) {
+    if (!landlordSignatureDataUrl || !studentSignatureDataUrl || (secondStudent && !secondStudentSignatureDataUrl)) {
       setStatusMessage('De handtekeningen van dit contract zijn niet bewaard. Teken opnieuw, daarna kun je versturen.')
       setShowSignatureModal(true)
       return
@@ -180,6 +182,7 @@ export default function ContractDetailPage() {
         landlord,
         landlordSignatureDataUrl,
         studentSignatureDataUrl,
+        secondStudentSignatureDataUrl,
       }
       const html = generateContractHtml(bundle)
       setStatusMessage('PDF wordt gegenereerd...')
@@ -312,6 +315,7 @@ export default function ContractDetailPage() {
                   landlord,
                   landlordSignatureDataUrl,
                   studentSignatureDataUrl,
+                  secondStudentSignatureDataUrl,
                 })}
               />
             </div>
@@ -349,8 +353,9 @@ export default function ContractDetailPage() {
                 done={signedDone}
                 date={contract.signedAt}
                 datePrefix="Definitief contract"
-                primaryAction={!signedDone ? () => setShowSignatureModal(true) : undefined}
-                primaryLabel={!signedDone ? 'Handtekeningen opslaan' : undefined}
+                primaryAction={!signedDone && signStatus !== 'signing' ? () => setShowSignatureModal(true) : undefined}
+                primaryLabel={!signedDone ? (signStatus === 'signing' ? 'Opslaan...' : 'Handtekeningen opslaan') : undefined}
+                primaryDisabled={signStatus === 'signing'}
               />
               <ProgressRow
                 label="Versturen naar student"
@@ -360,6 +365,7 @@ export default function ContractDetailPage() {
                 datePrefix="Verstuurd"
                 primaryAction={signedDone && !sentDone ? handleSend : undefined}
                 primaryLabel={signedDone && !sentDone ? (sendStatus === 'sending' ? 'Versturen...' : 'Versturen') : undefined}
+                primaryDisabled={sendStatus === 'sending'}
               />
             </div>
             {statusMessage && (
@@ -369,7 +375,7 @@ export default function ContractDetailPage() {
                   'mt-3 rounded-xl border px-3 py-2 text-sm font-semibold',
                   sendStatus === 'sent'
                     ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                    : sendStatus === 'sending'
+                    : sendStatus === 'sending' || conceptSendStatus === 'sending'
                       ? 'border-slate-200 bg-white/65 text-slate-600'
                       : 'border-red-200 bg-red-50 text-red-700',
                 )}
@@ -433,8 +439,7 @@ export default function ContractDetailPage() {
 
       {showSignatureModal && (
         <SignatureModal
-          studentName={`${student.firstName} ${student.lastName}`}
-          studentSignatureLabel={signatureLabelFor(student, secondStudent)}
+          tenantLabels={signatureParties}
           onConfirm={handleSignatureConfirm}
           onClose={() => setShowSignatureModal(false)}
         />
@@ -483,9 +488,10 @@ function ConfirmDeleteModal({
   onCancel: () => void
   onConfirm: () => void
 }) {
+  const dialogRef = useDialog<HTMLDivElement>(onCancel)
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm">
-      <div role="dialog" aria-modal="true" aria-labelledby="delete-student-title" className="w-full max-w-md rounded-2xl border border-white/80 bg-white p-5 shadow-2xl">
+      <div ref={dialogRef} role="alertdialog" aria-modal="true" aria-labelledby="delete-student-title" className="w-full max-w-md rounded-2xl border border-white/80 bg-white p-5 shadow-2xl">
         <h2 id="delete-student-title" className="text-lg font-bold text-slate-900">Student verwijderen?</h2>
         <p className="mt-2 text-sm font-medium text-slate-600">
           Weet je zeker dat je {studentName} wilt verwijderen? Het contract en gekoppelde plaatsbeschrijvingen worden ook verwijderd.
@@ -521,6 +527,7 @@ function ProgressRow({
   datePrefix,
   primaryAction,
   primaryLabel,
+  primaryDisabled,
   secondaryAction,
   secondaryLabel,
   conceptSentAt,
@@ -532,6 +539,7 @@ function ProgressRow({
   datePrefix?: string
   primaryAction?: () => void
   primaryLabel?: string
+  primaryDisabled?: boolean
   secondaryAction?: () => void
   secondaryLabel?: string
   conceptSentAt?: string
@@ -570,8 +578,8 @@ function ProgressRow({
             {secondaryLabel}
           </button>
         )}
-        {primaryAction && primaryLabel && (
-          <button type="button" onClick={primaryAction} className="btn-primary px-3 py-1.5 text-xs">
+        {primaryLabel && (primaryAction || primaryDisabled) && (
+          <button type="button" onClick={primaryAction} disabled={primaryDisabled} className="btn-primary px-3 py-1.5 text-xs disabled:opacity-60">
             {primaryLabel}
           </button>
         )}

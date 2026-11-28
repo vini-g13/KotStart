@@ -131,7 +131,7 @@ describe('SettingsPage', () => {
     expect(screen.queryByDisplayValue('Gasmeter')).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /reset naar standaard/i }))
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /ja, herstellen/i }))
 
