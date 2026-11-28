@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="nl-BE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>KotStart | Huurcontracten en plaatsbeschrijvingen voor kotbazen</title>
+  <meta name="description" content="KotStart voor kotbazen: huurcontracten volgens het Vlaams Woninghuurdecreet, plaatsbeschrijvingen met foto's en de geïndexeerde huur bij elke verlenging. Gratis beginnen.">
+  <meta name="theme-color" content="#edece8">
+  <link rel="icon" href="assets/logo-icon.png" type="image/png">
+  <link rel="preload" as="image" href="assets/door-cut.webp" type="image/webp" fetchpriority="high">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&display=swap">
+  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+  <script src="main.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Naar de inhoud</a>
+
+  <nav class="dock" aria-label="Hoofdnavigatie">
+    <a class="dock-logo" href="#top"><img src="assets/logo-icon.png" alt="KotStart, naar boven" width="36" height="36"></a>
+    <a class="dock-link" href="#tour">Rondleiding</a>
+    <a class="dock-link" href="#vragen">Vragen</a>
+    <a class="btn btn-primary dock-cta" href="https://app.kotstart.be/login">Gratis beginnen</a>
+  </nav>
+
+  <main id="main">
+
+    <!-- Hero: het kot is de ingang naar de app. Bij scrollen zoomt de camera door de deur. -->
+    <section class="hero" id="top" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <h1 id="hero-title" class="hero-title">Je koten<br>op orde</h1>
+        <p class="hero-sub">Contracten, plaatsbeschrijvingen en huurindexatie voor al je studentenkamers, in één app. Studenten vullen hun plaatsbeschrijving zelf in via een link.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-lg" href="https://app.kotstart.be/login">Gratis beginnen</a>
+          <a class="hero-link" href="#tour">Bekijk hoe het werkt</a>
+        </div>
+      </div>
+
+      <div class="stage" data-stage>
+        <img class="house" src="assets/door-cut.webp" alt="Een blauwe Vlaamse voordeur op een kier in een witgekalkte gevel." width="965" height="1400" fetchpriority="high">
+      </div>
+
+      <canvas class="door-seq" aria-hidden="true"></canvas>
+      <div class="door-light" aria-hidden="true"></div>
+      <p class="door-line" aria-hidden="true">Achter elke deur <b>een contract</b>, <b>een plaatsbeschrijving</b> en <b>de juiste huur</b>.</p>
+
+    </section>
+
+    <!-- Producttour: telefoon blijft staan op desktop, schermen staan onder de tekst op mobiel. -->
+    <section class="tour" id="tour" aria-labelledby="tour-title" tabindex="-1">
+      <div class="wrap tour-grid">
+        <div class="tour-steps">
+          <h2 id="tour-title" class="tour-title">Zo werkt KotStart</h2>
+          <ol class="steps">
+
+            <li class="step" data-step="0">
+              <div class="step-text">
+                <h3>Je panden, per schooljaar</h3>
+                <p>Per pand voeg je kamers toe met kamernummer, type (enkel, dubbel of studio), huurprijs, vaste kosten, studentenbelasting en waarborg.</p>
+                <p>Kies daarna een pand en een schooljaar. Je ziet wie waar woont en wat er per student nog moet gebeuren.</p>
+                <p class="path">Panden <span aria-hidden="true">›</span> Pand toevoegen <span aria-hidden="true">›</span> Kamer toevoegen</p>
+              </div>
+              <figure class="step-shot" role="img" aria-label="Het overzicht van Residentie De Linde in schooljaar 2025-2026: zes studenten met per kamer de status van de plaatsbeschrijving en de volgende stap.">
+                <div class="phone"><div class="screen">
+                  <div class="app" aria-hidden="true">
+                    <div class="a-status"><span>9:41</span><span class="a-status-ico"><i class="ph ph-cell-signal-full"></i><i class="ph ph-wifi-high"></i><i class="ph ph-battery-full"></i></span></div>
+                    <div class="a-topbar">
+                      <svg class="a-logo" viewBox="0 0 256 256"><path d="M48 240V40A24 24 0 0 1 72 16H184A24 24 0 0 1 208 40V240H176V56A8 8 0 0 0 168 48H88A8 8 0 0 0 80 56V240ZM96 64L160 96V208L96 240Z"/></svg>
+                      <span class="a-select a-grow">Residentie De Linde<i class="ph ph-caret-down"></i></span>
+                      <span class="a-select">2025-2026<i class="ph ph-caret-down"></i></span>
+                    </div>
+                    <div class="a-sortbar"><span class="a-xs">Sorteer op</span><span class="a-sort is-on">Kamer<i class="ph ph-arrow-up"></i></span><span class="a-sort">Student</span></div>
+                    <ul class="a-rows">
+                      <li class="a-row"><span class="a-row-main"><b>Emma Janssen</b><span class="a-meta"><span class="a-room">01</span><span class="a-chip is-done"><i class="ph ph-check"></i>Start klaar</span></span></span><span class="a-btn a-btn-2">Verlengen<i class="ph ph-caret-right"></i></span><i class="ph ph-dots-three-vertical a-more"></i></li>
+                      <li class="a-row is-alt"><span class="a-row-main"><b>Liam Pieters</b><span class="a-meta"><span class="a-room">02</span><span class="a-chip is-action"><i class="ph ph-warning-circle"></i>Te beoordelen</span></span></span><span class="a-btn a-btn-1">Beoordelen<i class="ph ph-caret-right"></i></span><i class="ph ph-dots-three-vertical a-more"></i></li>
+                      <li class="a-row"><span class="a-row-main"><b>Sara Bogaert</b><span class="a-meta"><span class="a-room">04</span><span class="a-chip is-wait"><i class="ph ph-clock"></i>Wacht op student</span></span></span><span class="a-btn a-btn-2">Opvolgen<i class="ph ph-caret-right"></i></span><i class="ph ph-dots-three-vertical a-more"></i></li>
+                      <li class="a-row is-alt"><span class="a-row-main"><b>Noah De Smedt</b><span class="a-meta"><span class="a-room">05</span><span class="a-chip is-done"><i class="ph ph-check"></i>Start klaar</span></span></span><span class="a-btn a-btn-2">Verlengen<i class="ph ph-caret-right"></i></span><i class="ph ph-dots-three-vertical a-more"></i></li>
+                      <li class="a-row"><span class="a-row-main"><b>Vincent &amp; Senne Grobben</b><span class="a-meta"><span class="a-room">06</span><span class="a-chip"><i class="ph ph-circle-dashed"></i>Nog geen plaatsbeschrijving</span></span></span><span class="a-btn a-btn-2">Starten<i class="ph ph-caret-right"></i></span><i class="ph ph-dots-three-vertical a-more"></i></li>
+                      <li class="a-row is-alt"><span class="a-row-main"><b>Fien Vandenberghe</b><span class="a-meta"><span class="a-room">07</span><span class="a-chip"><i class="ph ph-circle-dashed"></i>Nog geen plaatsbeschrijving</span></span></span><span class="a-btn a-btn-2">Starten<i class="ph ph-caret-right"></i></span><i class="ph ph-dots-three-vertical a-more"></i></li>
+                    </ul>
+                    <span class="a-fab"><i class="ph ph-plus"></i>Nieuw contract</span>
+                    <div class="a-tabbar"><span class="is-on"><i class="ph ph-house"></i>Overzicht</span><span><i class="ph ph-buildings"></i>Panden</span><span><i class="ph ph-user"></i>Account</span><span><i class="ph ph-gear"></i>Instellingen</span></div>
+                  </div>
+                </div></div>
+              </figure>
+            </li>
+
+            <li class="step" data-step="1">
+              <div class="step-text">
+                <h3>Een contract in drie stappen</h3>
+                <p>Kies een vrije kamer, vul de gegevens van de student in en controleer het overzicht. Bij een dubbele kamer vul je twee studenten in. Is de student minderjarig, dan vraagt KotStart ook naar een ouder of voogd.</p>
+                <p>Je naam, adres en IBAN uit je verhuurdersprofiel komen vanzelf op het contract.</p>
+                <p class="path">Overzicht <span aria-hidden="true">›</span> Nieuw contract</p>
+              </div>
+              <figure class="step-shot" role="img" aria-label="De contractwizard bij stap 1 van 3: kies een kamer. Kamer 03, een studio van 550 euro per maand, is geselecteerd.">
+                <div class="phone"><div class="screen">
+                  <div class="app" aria-hidden="true">
+                    <div class="a-status"><span>9:41</span><span class="a-status-ico"><i class="ph ph-cell-signal-full"></i><i class="ph ph-wifi-high"></i><i class="ph ph-battery-full"></i></span></div>
+                    <div class="a-head"><span class="a-back"><i class="ph ph-caret-left"></i>Terug</span><b>Nieuw contract</b></div>
+                    <div class="a-steps">
+                      <p class="a-sm a-mutedtext">Stap 1 van 3</p>
+                      <div class="a-bars"><span class="is-on"></span><span></span><span></span></div>
+                      <div class="a-barlabels"><b>Kamer</b><span>Student</span><span>Overzicht</span></div>
+                    </div>
+                    <div class="a-body">
+                      <p class="a-h2">Kies een kamer</p>
+                      <div class="a-room-card"><span class="a-ico"><i class="ph ph-house-simple"></i></span><span class="a-grow"><b>Kamer 01</b><small>Enkel</small></span><span class="a-price"><b>€ 450</b><small>/maand</small></span></div>
+                      <div class="a-room-card"><span class="a-ico"><i class="ph ph-house-simple"></i></span><span class="a-grow"><b>Kamer 02</b><small>Enkel</small></span><span class="a-price"><b>€ 470</b><small>/maand</small></span></div>
+                      <div class="a-room-card is-sel"><span class="a-ico"><i class="ph ph-check"></i></span><span class="a-grow"><b>Kamer 03</b><small>Studio</small></span><span class="a-price"><b>€ 550</b><small>/maand</small></span></div>
+                      <div class="a-panel">
+                        <p class="a-sm a-medium">Overzicht kamer 03</p>
+                        <dl class="a-facts">
+                          <div><dt>Type</dt><dd>Studio</dd></div>
+                          <div><dt>Huurprijs</dt><dd>€ 550/maand</dd></div>
+                          <div><dt>Studentenbelasting</dt><dd>€ 12/maand</dd></div>
+                          <div><dt>Vaste kosten</dt><dd>€ 80/maand</dd></div>
+                          <div><dt>Waarborg</dt><dd>€ 1100</dd></div>
+                        </dl>
+                      </div>
+                    </div>
+                    <div class="a-foot"><span class="a-btn a-btn-ghost">Vorige</span><span class="a-btn a-btn-1 a-grow">Volgende</span></div>
+                  </div>
+                </div></div>
+              </figure>
+            </li>
+
+            <li class="step" data-step="2">
+              <div class="step-text">
+                <h3>Tekenen op je scherm</h3>
+                <p>Het contract staat eerst klaar als concept. Wil je dat de student het vooraf leest, dan stuur je het concept per mail.</p>
+                <p>Daarna tekenen jij en de student met de vinger op je scherm. Bij een minderjarige student tekent de ouder of voogd.</p>
+                <p class="path">Contract <span aria-hidden="true">›</span> Handtekeningen opslaan</p>
+              </div>
+              <figure class="step-shot" role="img" aria-label="Het tekenvenster met de handtekening van de verhuurder en van student Liam Pieters.">
+                <div class="phone"><div class="screen">
+                  <div class="app a-dim" aria-hidden="true">
+                    <div class="a-status"><span>9:41</span><span class="a-status-ico"><i class="ph ph-cell-signal-full"></i><i class="ph ph-wifi-high"></i><i class="ph ph-battery-full"></i></span></div>
+                    <div class="a-head"><span class="a-back"><i class="ph ph-caret-left"></i>Overzicht</span></div>
+                    <div class="a-body">
+                      <div class="a-person"><span class="a-avatar"><i class="ph ph-user"></i></span><span><b class="a-h1">Liam Pieters</b><small>Kamer 02, Residentie De Linde</small></span></div>
+                    </div>
+                    <div class="a-scrim"></div>
+                    <div class="a-dialog">
+                      <p class="a-h2">Handtekeningen opslaan</p>
+                      <div class="a-sig">
+                        <div class="a-sig-head"><span>Handtekening verhuurder</span><span class="a-link">Wissen</span></div>
+                        <div class="a-pad"><svg viewBox="0 0 300 90"><path d="M22 62c14-30 26-44 32-38s-14 44-4 46 26-40 34-38-6 30 4 30 18-22 30-24 4 18 14 18 26-26 40-24 10 14 26 10 30-8 60-12"/></svg></div>
+                      </div>
+                      <div class="a-sig">
+                        <div class="a-sig-head"><span>Handtekening student (Liam Pieters)</span><span class="a-link">Wissen</span></div>
+                        <div class="a-pad"><svg viewBox="0 0 300 90"><path d="M30 30c-4 26-6 38-2 40s30-6 40-8M84 34c-2 14-4 26 0 30M80 18h2M104 66c6-20 14-34 20-32s-8 30-2 32 16-26 26-26-2 24 6 24 18-14 24-18c6 8 2 22 12 22s22-12 36-16 22 0 40-6"/></svg></div>
+                      </div>
+                      <span class="a-btn a-btn-1 a-block">Handtekeningen opslaan</span>
+                    </div>
+                  </div>
+                </div></div>
+              </figure>
+            </li>
+
+            <li class="step" data-step="3">
+              <div class="step-text">
+                <h3>Plaatsbeschrijving met foto's</h3>
+                <p>Samen met de student loop je ruimte per ruimte af: keuken, badkamer, kamer, inkom. Per onderdeel kies je goed, matig, slecht of onbruikbaar. Bij slecht of onbruikbaar is een foto verplicht.</p>
+                <p>Je noteert ook de meterstanden en het aantal sleutels, en sluit af met vijf tot acht overzichtsfoto's.</p>
+                <p class="path">Overzicht <span aria-hidden="true">›</span> Starten, bij de student</p>
+              </div>
+              <figure class="step-shot" role="img" aria-label="De plaatsbeschrijving van de keuken: aanrecht goed, gootsteen en kraan matig, oven en kookplaat slecht met een verplichte foto.">
+                <div class="phone"><div class="screen">
+                  <div class="app" aria-hidden="true">
+                    <div class="a-status"><span>9:41</span><span class="a-status-ico"><i class="ph ph-cell-signal-full"></i><i class="ph ph-wifi-high"></i><i class="ph ph-battery-full"></i></span></div>
+                    <div class="a-head"><span class="a-back"><i class="ph ph-caret-left"></i>Terug</span><b>Startplaatsbeschrijving</b></div>
+                    <div class="a-steps">
+                      <p class="a-sm a-mutedtext">Categorie 1 van 6 <b class="a-ink">Keuken</b></p>
+                      <div class="a-bars"><span class="is-on"></span><span></span><span></span><span></span><span></span><span></span></div>
+                    </div>
+                    <div class="a-body a-gap">
+                      <div class="a-item">
+                        <b>Aanrecht</b>
+                        <div class="a-cond"><span class="is-good"><i class="ph ph-check"></i>Goed</span><span>Matig</span><span>Slecht</span><span>Onbruikbaar</span></div>
+                      </div>
+                      <div class="a-item">
+                        <b>Gootsteen &amp; kraan</b>
+                        <div class="a-cond"><span>Goed</span><span class="is-mod"><i class="ph ph-check"></i>Matig</span><span>Slecht</span><span>Onbruikbaar</span></div>
+                      </div>
+                      <div class="a-item">
+                        <b>Oven/kookplaat</b>
+                        <div class="a-cond"><span>Goed</span><span>Matig</span><span class="is-bad"><i class="ph ph-check"></i>Slecht</span><span>Onbruikbaar</span></div>
+                        <div class="a-photo"><p>Leg het gebrek vast met een foto.</p><span class="a-btn a-btn-2"><i class="ph ph-camera"></i>Foto toevoegen</span></div>
+                      </div>
+                    </div>
+                    <div class="a-foot"><span class="a-btn a-btn-ghost">Vorige</span><span class="a-btn a-btn-1 a-grow">Volgende</span></div>
+                  </div>
+                </div></div>
+              </figure>
+            </li>
+
+            <li class="step" data-step="4">
+              <div class="step-text">
+                <h3>Of laat de student het zelf doen</h3>
+                <p>Geen tijd om samen rond te lopen? Jij vult de meterstanden en sleutels in. De student krijgt een link per mail en doet de rest zelf, met foto's en zonder account. De link blijft 30 dagen geldig.</p>
+                <p>Daarna keur je de ingediende plaatsbeschrijving goed of wijs je ze af. Bij afwijzen krijgt de student een nieuwe link.</p>
+                <p class="path">Instellingen <span aria-hidden="true">›</span> pand kiezen <span aria-hidden="true">›</span> Uitbesteden aan student</p>
+              </div>
+              <figure class="step-shot" role="img" aria-label="Bevestiging dat de link naar de student verstuurd is, met het e-mailadres, de vervaldatum en de link om te kopiëren.">
+                <div class="phone"><div class="screen">
+                  <div class="app" aria-hidden="true">
+                    <div class="a-status"><span>9:41</span><span class="a-status-ico"><i class="ph ph-cell-signal-full"></i><i class="ph ph-wifi-high"></i><i class="ph ph-battery-full"></i></span></div>
+                    <div class="a-head"><span class="a-back"><i class="ph ph-caret-left"></i>Terug</span><b>Plaatsbeschrijving</b></div>
+                    <div class="a-body">
+                      <div class="a-card">
+                        <span class="a-okbadge"><i class="ph ph-check"></i></span>
+                        <p class="a-h1">Link verstuurd</p>
+                        <p class="a-sm a-mutedtext a-medium">De student ontvangt een e-mail met de link om de plaatsbeschrijving in te vullen.</p>
+                        <dl class="a-stack">
+                          <div><dt>Student e-mail</dt><dd>liam.pieters@student.ugent.be</dd></div>
+                          <div><dt>Geldig tot</dt><dd>15 oktober 2025</dd></div>
+                          <div><dt>Link</dt><dd class="a-linkrow"><span class="a-linkbox">kotstart-production.up.railway.app/inspection/student/</span><span class="a-copy"><i class="ph ph-copy"></i></span></dd></div>
+                        </dl>
+                      </div>
+                    </div>
+                    <div class="a-foot"><span class="a-btn a-btn-1 a-grow">Terug naar dashboard</span></div>
+                  </div>
+                </div></div>
+              </figure>
+            </li>
+
+            <li class="step" data-step="5">
+              <div class="step-text">
+                <h3>Huur die de index volgt</h3>
+                <p>Zet indexatie aan per pand. KotStart rekent de huur dan om met de gezondheidsindex. Contracten gaan in op 1 september, dus het vergelijkt de augustusindex van het startjaar met die van het nieuwe schooljaar.</p>
+                <p class="formula">€ 470 × 132,10 ÷ 126,08 = <strong>€ 492,44</strong></p>
+                <p>Alleen de basishuur wordt geïndexeerd, niet de vaste kosten, studentenbelasting of waarborg.</p>
+                <p class="path">Instellingen <span aria-hidden="true">›</span> Automatische indexatie</p>
+              </div>
+              <figure class="step-shot" role="img" aria-label="Contractverlenging voor schooljaar 2026-2027 met de geïndexeerde huurprijs van 492,44 euro en de berekening erbij.">
+                <div class="phone"><div class="screen">
+                  <div class="app" aria-hidden="true">
+                    <div class="a-status"><span>9:41</span><span class="a-status-ico"><i class="ph ph-cell-signal-full"></i><i class="ph ph-wifi-high"></i><i class="ph ph-battery-full"></i></span></div>
+                    <div class="a-head"><span class="a-back"><i class="ph ph-caret-left"></i>Terug</span><b>Contract verlengen</b></div>
+                    <div class="a-body a-gap">
+                      <div class="a-card a-tight">
+                        <div class="a-field"><span>Schooljaar</span><b>2026-2027</b></div>
+                        <div class="a-field"><span>Student</span><b>Liam Pieters</b></div>
+                      </div>
+                      <div class="a-card a-tight">
+                        <div class="a-field"><span>Kamer</span><span class="a-input">Kamer 02<i class="ph ph-caret-down"></i></span></div>
+                        <div class="a-calc"><b>€ 470 × (132,10 / 126,08) = € 492,44</b><span>Aanvangsindex: aug 126,08. Huidige index: aug 132,10</span></div>
+                        <div class="a-field"><span class="a-labelrow">Huurprijs<span class="a-chip">Geïndexeerd</span><span class="a-link">Berekening verbergen</span></span><span class="a-input">492,44</span></div>
+                        <div class="a-field"><span>Vaste kosten</span><span class="a-input">60</span></div>
+                        <div class="a-field"><span>Studentenbelasting</span><span class="a-input">12</span></div>
+                      </div>
+                    </div>
+                    <div class="a-foot"><span class="a-btn a-btn-1 a-grow">Contract verlengen</span></div>
+                  </div>
+                </div></div>
+              </figure>
+            </li>
+
+            <li class="step" data-step="6">
+              <div class="step-text">
+                <h3>Contract als PDF, per mail</h3>
+                <p>Na het tekenen klik je op Versturen. De student krijgt het contract per mail, met de PDF als bijlage. Bij een dubbele kamer krijgen beide studenten de mail.</p>
+                <p>Wil je een papieren versie, dan maak je zelf een PDF om af te drukken. De plaatsbeschrijving heeft een eigen PDF.</p>
+                <p class="path">Contract <span aria-hidden="true">›</span> Versturen of PDF maken</p>
+              </div>
+              <figure class="step-shot" role="img" aria-label="Contractpagina van Sara Bogaert waarop alle stappen afgevinkt zijn: aangemaakt, ondertekend en verstuurd.">
+                <div class="phone"><div class="screen">
+                  <div class="app" aria-hidden="true">
+                    <div class="a-status"><span>9:41</span><span class="a-status-ico"><i class="ph ph-cell-signal-full"></i><i class="ph ph-wifi-high"></i><i class="ph ph-battery-full"></i></span></div>
+                    <div class="a-head"><span class="a-back"><i class="ph ph-caret-left"></i>Overzicht</span></div>
+                    <div class="a-body a-gap-lg">
+                      <div class="a-person"><span class="a-avatar"><i class="ph ph-user"></i></span><span><b class="a-h1">Sara Bogaert</b><small>Kamer 04, Residentie De Linde</small></span></div>
+                      <div>
+                        <p class="a-h3">Status en volgende stap</p>
+                        <ol class="a-list">
+                          <li><span class="a-done"><i class="ph ph-check"></i></span><span><b>Contract aangemaakt</b><small>Concept 21 augustus 2025</small></span></li>
+                          <li><span class="a-done"><i class="ph ph-check"></i></span><span><b>Handtekeningen</b><small>Definitief contract 13 september 2025</small></span></li>
+                          <li><span class="a-done"><i class="ph ph-check"></i></span><span><b>Versturen naar student</b><small>Verstuurd 13 september 2025</small></span></li>
+                        </ol>
+                      </div>
+                      <div>
+                        <p class="a-h3">Documenten en acties</p>
+                        <div class="a-two"><span class="a-btn a-btn-2"><i class="ph ph-download-simple"></i>PDF maken</span><span class="a-btn a-btn-2"><i class="ph ph-calendar-plus"></i>Verlengen</span></div>
+                      </div>
+                    </div>
+                  </div>
+                </div></div>
+              </figure>
+            </li>
+          </ol>
+        </div>
+
+        <!-- Vaste telefoon (desktop). Wordt door main.js gevuld met de schermen hierboven. -->
+        <div class="tour-stage" aria-hidden="true">
+          <div class="tour-sticky">
+            <div class="phone"><div class="screen" data-stage-screen></div></div>
+            <div class="tour-progress"><span class="tp-name" data-tp-name>Je panden, per schooljaar</span><span class="tp-bar"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Wat er verandert: concreet, per taak, zonder cijfers die we niet kunnen staven. -->
+    <section class="switch" aria-labelledby="switch-title">
+      <div class="wrap">
+        <h2 id="switch-title">Minder papierwerk, minder discussie</h2>
+        <div class="switch-table" role="table" aria-label="Zonder en met KotStart">
+          <div class="switch-head" role="row"><span role="columnheader"></span><span role="columnheader">Zonder KotStart</span><span role="columnheader">Met KotStart</span></div>
+          <div class="switch-row" role="row">
+            <h3 role="rowheader">Contract</h3>
+            <p role="cell">Per student een Word-sjabloon aanpassen en hopen dat alles nog klopt.</p>
+            <p role="cell">Een contract volgens het Vlaams Woninghuurdecreet, ingevuld met jouw gegevens en die van de student.</p>
+          </div>
+          <div class="switch-row" role="row">
+            <h3 role="rowheader">Waarborg</h3>
+            <p role="cell">Bij vertrek discussie over een vlek die er misschien al was.</p>
+            <p role="cell">Begin- en eindplaatsbeschrijving met foto's, allebei bij het contract.</p>
+          </div>
+          <div class="switch-row" role="row">
+            <h3 role="rowheader">Indexatie</h3>
+            <p role="cell">Zelf de gezondheidsindex opzoeken en de nieuwe huur uitrekenen.</p>
+            <p role="cell">Bij het verlengen staat de geïndexeerde huur al klaar, met de berekening erbij.</p>
+          </div>
+          <div class="switch-row" role="row">
+            <h3 role="rowheader">Ondertekenen</h3>
+            <p role="cell">Afspreken, afdrukken, tekenen, scannen en mailen.</p>
+            <p role="cell">Samen tekenen op je scherm. De PDF gaat meteen per mail naar de student.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Schooljaar -->
+    <section class="year sheet" id="schooljaar" aria-labelledby="year-title">
+      <div class="wrap">
+        <h2 id="year-title">Een schooljaar met KotStart</h2>
+        <ol class="year-grid">
+          <li>
+            <p class="ym">September</p>
+            <h3>De contracten gaan in</h3>
+            <p>Contracten lopen vanaf 1 september. Laat de laatste contracten tekenen en doe de startplaatsbeschrijving, samen met de student of via een link.</p>
+          </li>
+          <li>
+            <p class="ym">Oktober</p>
+            <h3>Plaatsbeschrijvingen nakijken</h3>
+            <p>Wat studenten via de link invulden, keur je goed of stuur je terug. Goedgekeurde plaatsbeschrijvingen staan daarna bij het contract.</p>
+          </li>
+          <li>
+            <p class="ym">November tot februari</p>
+            <h3>Overzicht per pand</h3>
+            <p>Per pand en schooljaar zie je wie waar woont en of elk contract ondertekend en verstuurd is.</p>
+          </li>
+          <li>
+            <p class="ym">Maart</p>
+            <h3>Verlengen voor volgend jaar</h3>
+            <p>Voeg het volgende schooljaar toe en verleng de contracten van wie blijft, eventueel in een andere kamer. Staat indexatie aan, dan is de nieuwe huur al ingevuld. Is de augustusindex nog niet bekend, dan rekent KotStart met de recentste index.</p>
+          </li>
+          <li>
+            <p class="ym">April en mei</p>
+            <h3>Vrije kamers verhuren</h3>
+            <p>De wizard toont alleen de kamers die in dat schooljaar nog vrij zijn. Zo schrijf je nieuwe studenten al in terwijl de huidige er nog wonen.</p>
+          </li>
+          <li>
+            <p class="ym">Juni</p>
+            <h3>Eindplaatsbeschrijving bij vertrek</h3>
+            <p>Voor wie vertrekt doe je de eindplaatsbeschrijving, met dezelfde lijst als bij de start. Begin- en eindtoestand staan samen bij het contract, elk met een eigen PDF.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- Praktisch: installeren en gegevens -->
+    <section class="practical sheet" id="installeren" aria-label="Installeren en gegevens">
+      <div class="wrap practical-grid">
+        <div class="install">
+          <div class="homeicon" aria-hidden="true"><img src="assets/logo-icon.png" alt="" width="76" height="76" loading="lazy"><span>KotStart</span></div>
+          <h2>Op je beginscherm</h2>
+          <p class="lead">KotStart is een web-app. Je installeert hem vanuit de browser, zonder app store.</p>
+          <div class="install-cols">
+            <div>
+              <h3>iPhone of iPad</h3>
+              <ol class="howto">
+                <li>Open KotStart in Safari.</li>
+                <li>Tik op de deelknop <i class="ph ph-export" aria-hidden="true"></i>.</li>
+                <li>Kies Zet op beginscherm en tik op Voeg toe.</li>
+              </ol>
+            </div>
+            <div>
+              <h3>Android</h3>
+              <ol class="howto">
+                <li>Open KotStart in Chrome.</li>
+                <li>Tik rechtsboven op het menu <i class="ph ph-dots-three-vertical" aria-hidden="true"></i>.</li>
+                <li>Kies App installeren of Toevoegen aan startscherm.</li>
+              </ol>
+            </div>
+          </div>
+          <p class="fine">Op een computer met Chrome of Edge staat er een installeerknop in de adresbalk.</p>
+        </div>
+
+        <div class="privacy" id="veiligheid">
+          <h2>Je gegevens</h2>
+          <dl class="facts">
+            <div>
+              <dt>Afgeschermd per verhuurder</dt>
+              <dd>Je panden, studenten en contracten zijn alleen zichtbaar voor jouw account. Andere verhuurders zien er niets van.</dd>
+            </div>
+            <div>
+              <dt>Foto's niet publiek</dt>
+              <dd>Foto's van studenten en plaatsbeschrijvingen staan in afgeschermde opslag. De app toont ze via links die na een uur verlopen.</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <!-- Vragen -->
+    <section class="faq" id="vragen" aria-labelledby="faq-title" tabindex="-1">
+      <div class="wrap faq-grid">
+        <h2 id="faq-title">Vragen</h2>
+        <div class="faq-list">
+          <details>
+            <summary>Wat kost KotStart?</summary>
+            <p>Niets om te beginnen. Je maakt een account aan en zet meteen je eerste pand en contract klaar.</p>
+          </details>
+          <details>
+            <summary>Heeft de student een account nodig?</summary>
+            <p>Nee. Bij een gedelegeerde plaatsbeschrijving krijgt de student een link per mail en vult alles in de browser in. Het contract tekent de student samen met jou, op jouw scherm.</p>
+          </details>
+          <details>
+            <summary>Wat als de student minderjarig is?</summary>
+            <p>Dan vraagt de wizard naam, e-mailadres en telefoonnummer van een ouder of voogd. Die tekent het contract in plaats van de student.</p>
+          </details>
+          <details>
+            <summary>Kan ik twee studenten op één kamer zetten?</summary>
+            <p>Ja. Bij een dubbele kamer vul je in de wizard twee studenten in. Ze staan samen op één contract en krijgen allebei de mail.</p>
+          </details>
+          <details>
+            <summary>Hoe lang blijft de link voor de student geldig?</summary>
+            <p>30 dagen. Je ziet de vervaldatum op het bevestigingsscherm en kunt de link daar ook kopiëren. Keur je een ingediende plaatsbeschrijving af, dan krijgt de student een nieuwe link.</p>
+          </details>
+          <details>
+            <summary>Welke index gebruikt KotStart?</summary>
+            <p>De gezondheidsindex van Statbel, met basis 2013 = 100. KotStart vergelijkt de augustusindex van het startjaar met die van het nieuwe schooljaar. Is die laatste nog niet gepubliceerd, dan rekent het met de recentste index. Indexatie zet je per pand aan of uit.</p>
+          </details>
+          <details>
+            <summary>Kan ik de lijst van de plaatsbeschrijving aanpassen?</summary>
+            <p>Ja, per pand, via Instellingen. Je voegt ruimtes en onderdelen toe, hernoemt of verwijdert ze, en kiest per onderdeel of je een toestand, een aantal of een meterstand (kWh of m³) noteert. De standaardlijst kun je altijd terugzetten.</p>
+          </details>
+          <details>
+            <summary>Voor welke regio is het contract bedoeld?</summary>
+            <p>De contracttekst volgt het Vlaams Woninghuurdecreet (artikels 1 tot 19, met de plaatsbeschrijving als bijlage). KotStart is dus gemaakt voor koten in Vlaanderen.</p>
+          </details>
+          <details>
+            <summary>Werkt KotStart ook op mijn computer?</summary>
+            <p>Ja. Op je computer open je KotStart in de browser, op je telefoon zet je hem op je beginscherm. Inloggen kan met e-mail en wachtwoord of met je Google-account.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- Slot: hetzelfde kot, de deur staat open -->
+    <section class="sendoff sheet" aria-labelledby="sendoff-title">
+      <div class="wrap sendoff-inner">
+        <h2 id="sendoff-title">Start je schooljaar met KotStart.</h2>
+        <div class="sendoff-house" aria-hidden="true">
+          <img src="assets/door-cut.webp" alt="" width="965" height="1400" loading="lazy" decoding="async">
+        </div>
+        <p>Contracten, plaatsbeschrijvingen en huur op één plek, voor elk pand en elk schooljaar.</p>
+        <a class="btn btn-primary btn-lg" href="https://app.kotstart.be/login">Gratis beginnen</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-row">
+      <p><img src="assets/logo-icon.png" alt="" width="24" height="24" loading="lazy"> KotStart, voor kotbazen in Vlaanderen.</p>
+      <ul class="footer-links">
+        <li><a href="#tour">Rondleiding</a></li>
+        <li><a href="#schooljaar">Schooljaar</a></li>
+        <li><a href="#installeren">Installeren</a></li>
+        <li><a href="#vragen">Vragen</a></li>
+      </ul>
+    </div>
+  </footer>
+
+  <!-- Telefoon die uit de deur groeit (desktop). main.js vult het scherm. -->
+  <div class="phone door-phone" aria-hidden="true"><div class="screen"></div></div>
+</body>
+</html>

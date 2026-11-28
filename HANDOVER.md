@@ -1,142 +1,136 @@
-# KotStart Handover
+# KotStart handover
 
-> **Verouderd sinds 2026-11-01.** KotStart is verhuisd omdat het oude Supabase- en Railway-account niet meer bereikbaar is. Supabase: `fimwpuleixpoznryuzvg` (AV Solutions). Railway: project `KotStart` (account Vini G), `https://kotstart-production.up.railway.app`. Refs, URL's en accounts hieronder gelden niet meer.
+Last updated: 2026-11-28. This file is the single starting point for anyone (person or agent) taking over. Read it top to bottom once; every path is relative to the repo root unless it starts with `C:\`.
 
-Date: 2026-05-24
+## 1. What KotStart is
 
-## Current Status
+A Flemish-language PWA for student landlords ("kotbazen"): rental contracts under the Vlaams Woninghuurdecreet, move-in/move-out inspections ("plaatsbeschrijving") with photos that students can fill in themselves via a link, rent indexation at renewal, on-screen signing, PDFs by mail.
 
-KotStart is deployed on Railway, connected to Supabase, and pushed to GitHub.
+Two deliverables live in this repo:
 
-- Production URL: `https://kotstart.up.railway.app`
-- GitHub remote: `https://github.com/cloudcast-analytics/KotStart.git`
-- Branch: `master`
-- Latest commit: `cd9306e fix: remove stale signature guard on send, fix status message colors`
-- Supabase project ref: `tsieqsxzjrfnevcrbswg`
-- Supabase URL: `https://tsieqsxzjrfnevcrbswg.supabase.co`
+| Part | Folder | Stack | Served by |
+|---|---|---|---|
+| App | `src/`, `public/`, `index.html` | React 18 + Vite + TS + Tailwind, Supabase | `server.js` (Node, hardened static server) via `Dockerfile` |
+| Landing page | `landing/` | Plain HTML/CSS/JS, GSAP 3.12.5 + ScrollTrigger, Lenis | Static (see section 6) |
 
-The app uses Supabase in production. Tests run on mock data regardless of env vars.
+## 2. Accounts and environments
 
-## What Was Built (May 24 2026 — Contract Flow Redesign)
+| What | Where | Notes |
+|---|---|---|
+| Git | `https://github.com/vini-g13/KotStart.git` | Work branch: `frontend-voorzet`. Nothing pushed or merged from this round yet. |
+| Supabase | project ref `fimwpuleixpoznryuzvg` (AV Solutions) | Auth, Postgres with RLS, Storage, Edge Functions. Older refs in old docs are dead. |
+| Railway | project `KotStart`, account Vini G (GitHub login `vincentgrobben13`) | Two services planned: app and landing. Domains on `kotstart.be` are already attached. |
+| Mail | Resend, via Edge Function `send-contract-email` | Sender and DNS need a final check on the production domain. |
 
-The contract flow was redesigned to enforce the legally correct order required by the Vlaams Woninghuurdecreet:
+Secrets are never in the repo. Env vars: see `.env.example` (app build args: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_DEMO_MODE`).
 
-**Before:** Wizard ended with "Contract versturen" — sending the email without a start inspection or landlord signature.
+## 3. Run it locally
 
-**After:** Wizard ends with "Opslaan als concept". The contract detail page shows a 4-step voortgangschecklist:
-
-1. Contract aangemaakt (always done)
-2. Startplaatsbeschrijving → navigates to inspection wizard (always available)
-3. Handtekening verhuurder → opens signature canvas (only after step 2)
-4. Versturen naar student → sends the email (only after step 3)
-
-Each step is gated on the previous one. The `contract.status` progression is now `draft → signed → sent`.
-
-## Local Project
-
-- Path: `/Users/arryawillems/Desktop/Projects/StudentOnboarding`
-- Framework: React 18 + Vite + TypeScript + Tailwind CSS
-- Node requirement: Node 20+
-- Local shell may default to Node 18 — use `nvm use 20` before production builds.
-
-```bash
-nvm use 20
-npm run lint
-npm run test:run    # 22 files, 104 tests
-npm run build
+```powershell
+npm ci
+$env:VITE_DEMO_MODE='true'; npx vite --port 5180   # app with mock data, no Supabase, auto-login
+npx http-server landing -p 5599 -c-1                 # landing page
 ```
 
-## Implemented Features
+- Demo mode (`VITE_DEMO_MODE=true`) uses `src/lib/mockData.ts` and a demo user. The landlord profile lives in localStorage key `kotstart_landlord_profile`; contracts need a complete profile (incl. IBAN).
+- Quality gate: `npx tsc --noEmit -p .`, `npm run lint`, `npx vitest run`, `npm run build`.
+- Screenshots of every app screen (mobile + desktop): `node C:\ks\tools\shots\shots.mjs <outDir>` (Playwright, uses the local Chromium 1248). Landing scroll samples: `node C:\ks\tools\shots\land.mjs <outDir>`.
 
-- Email/password authentication via Supabase Auth.
-- Dashboard with property/year filters.
-- Contract wizard (4 steps: kamer → student → tweede partij → overzicht).
-- After saving, navigates directly to the new contract's detail page.
-- 4-step voortgangschecklist on contract detail page (create → inspect → sign → send).
-- Signature capture via canvas (stored in-session as data URL; included in PDF).
-- Contract renewal flow.
-- Inspection wizard (start + einde) with photos and PDF preview.
-- Properties page with room management.
-- PDF generation for contracts and inspections (browser print).
-- Supabase data layer with mock fallback for demo/test mode.
-- Supabase Storage for student photos and inspection photos (private buckets, signed URLs).
-- Supabase Edge Function `send-contract-email` via Resend.
+## 4. Design direction (decided)
 
-## Important Files
+- **App: the original look stays.** The owner tried a redesign (flat limewash, Archivo) and preferred the original. Keep:
+  - Bricolage Grotesque;
+  - pastel gradient backgrounds with frosted panels;
+  - indigo accent `#6366f1` / `#4f46e5`;
+  - green/blue/purple action icons;
+  - drawer + top bar.
 
-- `src/lib/data.ts` — all data access; `createContractDraft` returns contract ID, `updateContractStatus` updates `draft → signed → sent`
-- `src/pages/ContractDetailPage.tsx` — voortgangschecklist, split sign/send flow
-- `src/pages/ContractNewPage.tsx` — wizard entry; navigates to `/contracts/:id` after save
-- `src/pages/wizard/WizardLayout.tsx` — last step button is "Opslaan als concept"
-- `src/lib/pdfDocuments.ts` — HTML contract generation (Art. 1–19 + Bijlage A)
-- `src/components/SignatureModal.tsx` — canvas signature capture
-- `supabase/functions/send-contract-email/index.ts` — Resend email function
-- `supabase/migrations/20260521000000_initial.sql` — full DB schema
-- `supabase/migrations/20260523000000_security_hardening.sql` — RLS + private storage
-- `supabase/migrations/20260523001000_bootstrap_user_property.sql` — default property for new users
+  Only refine: spacing, contrast, states, copy, touch targets, safe areas. The discarded redesign is kept as a patch in `C:\ks\backup\2026-11-28-designronde`. `DESIGN.md` describes that redesign and is **not** the current direction.
+- Landing: limewash `#edece8`, ink `#16233a`, brass `#c9973b` on the one primary button, font **Bricolage Grotesque** (same as the app). Playbook: personal skill `landing-page-craft` (`C:\Users\ArryaWillems\.claude\skills\landing-page-craft\SKILL.md`).
+- UX laws the owner insists on: Hick, Fitts, 60-30-10, Von Restorff, aesthetic-usability, peak-end, Doherty. Avoid AI tells (list in `DESIGN.md` and the skill).
+- Facts for marketing copy: no price yet ("Gratis beginnen"), no social proof yet (never invent stats, logos or quotes), the Vlaams Woninghuurdecreet may be named.
 
-## Railway
+## 5. State of the work (2026-11-28)
 
-- Project: `proud-success`, Service: `KotStart`, Environment: `production`
-- Public URL: `https://kotstart.up.railway.app`
-- CLI account: `info@cloudcastanalytics.com`
+**Landing (`landing/`): done, pending owner approval.**
+- Hero: big cut-out door (`assets/door-cut.webp`), limewash texture, one brass CTA.
+- Scroll: the door glides onto frame 1 of a scroll-scrubbed video (`assets/door/f_###.webp` + `manifest.json`). Light floods in and a sentence reveals word by word. The first app screen grows out of the door into the product-tour phone.
+- Sections: product tour, "zonder/met", the school year, install, FAQ, send-off. Dark and white sections slide up as rounded panels.
+- Door video sharpening: frames are being upscaled with Real-ESRGAN x4plus (`C:\ks\tools\esrgan`). When `out73` has 73 PNGs, run `python -I C:\ks\tools\esrgan\post.py C:\ks\tools\esrgan\out73 C:\ks\repo\landing\assets\door` and set `width`/`height` in `landing/assets/door/manifest.json` to 1920/1080 (`doorBox` stays).
+- Links to the app (`/login`) must point to the app domain once the domains are final (section 6).
 
-Railway env vars required:
+**App (`src/`): original UI restored, production round running** (workflow `wf_0581d826-687`). Steps:
+1. audit (UX, security, readiness)
+2. lead plan
+3. three fix groups in parallel
+4. verify (gate, screenshots in `C:\ks\tools\shots\prod` compared with `orig`, adversarial security check)
 
-```env
-VITE_SUPABASE_URL=https://tsieqsxzjrfnevcrbswg.supabase.co
-VITE_SUPABASE_ANON_KEY=sb_publishable_...
-RESEND_FROM_NAME=Cloudcast Analytics
-RESEND_FROM_EMAIL=info@cloudcastanalytics.com
-```
+If it was interrupted, resume it with the Workflow tool (`resumeFromRunId`). Already on top of the original:
+- data-layer security (K2, K3, K4, H5);
+- the contract mail passes `contract.id`;
+- the dashboard shows the "vul je profiel aan" prompt on first visit, and the account page returns there once the profile is complete.
 
-Redeploy:
+**Security** (review: `C:\ks\KotStart-review.md`, section numbers there):
+- In code now: K1 path traversal fix and security headers in `server.js`; K2 mail relay locked to `contractId` plus a per-user limit; K3 HTML escaping of photo URLs in PDFs.
+- To verify: K4 (deleting a contract must not delete a student still used by a renewal).
+- Still open: regression tests for K1-K4, RLS review of all migrations, Supabase dashboard settings (open signup, email confirmation, redirect allow-list), Cloudflare settings.
 
-```bash
-railway up --detach
-railway status
-```
+### Round 2026-11-28 (afternoon): done, not committed
 
-## Supabase
+The production workflow `wf_0581d826-687` stopped on the spend limit after the UX and security audits; the readiness audit never ran. Findings were fixed by hand:
+- Student link works again. The page POSTs the token (the function rejects GET) with anon `apikey`/`Authorization` headers.
+- All three photo inputs go through `resizeImage`, so uploads are downscaled JPEG and SVG can't get through (audit F2, F8).
+- Self-hosted Bricolage via `@fontsource-variable/bricolage-grotesque`. The CSP blocked Google Fonts in production. The unused Archivo package is removed.
+- Mail sender fallback is `noreply@kotstart.be` (was another company's domain). The Cloudcast text on the login page is gone.
+- Login screen makeover in the app style. The Google button only shows with `VITE_GOOGLE_AUTH=true`, and it gets a "Laatst gebruikt" badge.
+- Landing CTAs point to `https://app.kotstart.be/login`.
+- Gate: tsc, lint, 246/246 tests, build all green.
 
-```bash
-npx supabase link --project-ref tsieqsxzjrfnevcrbswg
-npx supabase db push
-npx supabase functions deploy send-contract-email
-```
+**Still open from the audits, most important first:**
+1. Signatures are not persisted. Only the status is saved (UX F02, critical).
+2. Inspection answers and photos live only in React state, so a refresh loses them (F04).
+3. Safe areas in the app shell (F05).
+4. Focus rings, contrast and touch targets (F06-F08).
+5. send-contract-email recipient check (sec F4).
+6. sync-health-index has no auth (F7).
+7. The dashboard items D1-D8.
 
-Auth settings: email/password enabled, autoconfirm on, Google provider off.
+**Railway:** the CLI is logged in as Vini G, and the repo is linked to project KotStart / production / service "KotStart PWA".
+- Service "KotStart PWA": `app.kotstart.be`.
+- Service "KotStart Landingpage": `kotstart.be` + `www`.
+- **Deployed 2026-11-28 13:30-13:40** (owner approved):
+  - Railway "KotStart PWA" deploys with `railway up --service "KotStart PWA"`. `.dockerignore` lets `supabase/functions/_shared/validation.ts` through, because `src/lib/data.ts` imports it.
+  - Railway "KotStart Landingpage" deploys with `railway up landing --path-as-root --service "KotStart Landingpage"`. It is a Railpack static site, and `landing/.railwayignore` keeps the unused renders out.
+  - Supabase: migrations `20261127120000` and `20261127120100` were applied with `supabase db query -f`. Never use `db push`, because older migrations were applied by hand.
+  - Supabase: the Edge Functions `inspection-token-validate`/`-submit` (`--no-verify-jwt`) and `send-contract-email` are at v6.
+  - Supabase: the secret `ALLOWED_ORIGIN` is `https://app.kotstart.be,https://kotstart-production.up.railway.app`. The first entry builds the delegation links.
+- Login artwork: `public/art/login-room.webp`, generated with Higgsfield Nano Banana Pro (free trial, website only). The original is in `C:\ks\tools\art`.
+- Still not committed: everything is on `frontend-voorzet` in the working tree only.
 
-Supabase secrets needed for the Edge Function:
+**Secrets:** `.env` (gitignored) lists every key with where to find it. The owner fills it in.
 
-```bash
-npx supabase secrets set RESEND_API_KEY=...
-npx supabase secrets set RESEND_FROM_NAME="Cloudcast Analytics"
-npx supabase secrets set RESEND_FROM_EMAIL=info@cloudcastanalytics.com
-npx supabase secrets set ALLOWED_ORIGIN=https://kotstart.up.railway.app
-npx supabase functions deploy send-contract-email
-```
+## 6. Deploy plan (Railway)
 
-## Resend / Email
+Target: two services in one Railway project.
 
-Sender: `Cloudcast Analytics <info@cloudcastanalytics.com>`
+| Service | Root | Build | Domain |
+|---|---|---|---|
+| app | repo root | `Dockerfile` + `railway.json` (healthcheck `/healthz`) | `app.kotstart.be` (proposed) |
+| landing | `landing/` | static | `kotstart.be` + `www` redirect |
 
-DNS records at one.com for `cloudcastanalytics.com`:
-- SPF: `v=spf1 include:amazonses.com ~all` (TXT at `@`)
-- DKIM: set at `resend._domainkey` (TXT, long `p=MIGfMA0...` value from Resend dashboard)
-- MX: `feedback-smtp.eu-west-1.amazonses.com` priority 10
+After the domains are final:
+- Supabase: Auth → URL configuration: site URL = app domain; add it to the redirect allow-list.
+- Edge Function secret `ALLOWED_ORIGIN` = app domain.
+- Landing CTAs point to `https://<app domain>/login`.
 
-Status as of 2026-05-24: SPF + MX verified in Resend; DKIM was added and is pending propagation (can take up to 48h at one.com).
+Google login (optional):
+1. Google Cloud console: OAuth client (web). Authorized redirect URI = `https://fimwpuleixpoznryuzvg.supabase.co/auth/v1/callback`.
+2. Supabase → Auth → Providers → Google: paste client ID and secret.
+3. The app already calls `signInWithOAuth({ provider: 'google' })`.
 
-## Known Limitations
+## 7. Rules for whoever continues
 
-- **Landlord signature is session-only.** After signing (status → `signed`), the signature image lives only in React state. If the page reloads before sending, the PDF will be sent without an embedded signature image. The contract status in Supabase remains `signed`, and sending still works — but the PDF won't contain the signature image. Fix for a future session: persist the signature to Supabase Storage.
-- Google login is disabled in the UI until Google OAuth is configured in a Google Cloud project.
-- Properties page shows rooms but full property creation UI is not complete.
-
-## Next Steps
-
-1. Verify DKIM propagation in Resend dashboard (check after 24–48h).
-2. Test full flow end-to-end in production: create contract → start inspection → sign → send email → student receives PDF.
-3. Future: persist landlord signature to Supabase Storage so re-sending after reload includes the signature image.
-4. Future: configure Google OAuth if needed.
+- Never commit, push or deploy without the owner's explicit yes. Work on `frontend-voorzet`.
+- No self-hosting of Supabase. Do not buy plans or credits.
+- Passwords and logins are entered by the owner, never by an agent.
+- Copy in Flemish Dutch, the product's own words. No made-up numbers, logos or quotes.

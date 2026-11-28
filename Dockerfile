@@ -1,4 +1,4 @@
-FROM node:20-alpine AS builder
+FROM node:22-alpine AS builder
 WORKDIR /app
 ARG VITE_DEMO_MODE
 ARG VITE_SUPABASE_URL
@@ -11,10 +11,12 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM node:20-alpine
+FROM node:22-alpine
+ENV NODE_ENV=production
 WORKDIR /app
+# Files stay owned by root, so the node user can read but not change them.
 COPY --from=builder /app/dist ./dist
-COPY package.json ./package.json
-COPY server.js ./server.js
+COPY package.json server.js ./
+USER node
 EXPOSE 3000
 CMD ["node", "server.js"]

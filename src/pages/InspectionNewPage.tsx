@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowLeft, ArrowRight, Camera, Check, Loader2, Minus, Plus, X } from 'lucide-react'
 import { cn } from '../lib/cn'
+import { resizeImage } from '../lib/image'
 import { getContractBundleData, getInspectionCategories, saveInspectionData } from '../lib/data'
 import { DEFAULT_INSPECTION_CATEGORIES } from '../lib/mockData'
 import type { InspectionMeterUnit, InspectionTemplateCategory, InspectionTemplateItem } from '../types'
@@ -43,11 +44,10 @@ function itemKey(categoryId: string, itemName: string) {
 
 function readImage(event: ChangeEvent<HTMLInputElement>, onLoad: (url: string) => void) {
   const file = event.target.files?.[0]
+  event.target.value = ''
   if (!file) return
-
-  const reader = new FileReader()
-  reader.onload = () => onLoad(reader.result as string)
-  reader.readAsDataURL(file)
+  // Re-encodes to a downscaled JPEG: keeps uploads under the server limit and drops SVG/other types.
+  resizeImage(file).then(onLoad).catch(() => alert('Deze foto kon niet gelezen worden. Kies een JPG of PNG.'))
 }
 
 export default function InspectionNewPage() {

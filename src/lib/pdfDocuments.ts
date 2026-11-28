@@ -1,5 +1,6 @@
 import type { Inspection, InspectionItem, InspectionMeterUnit, LandlordProfile, Property, Room, Student, Contract } from '../types'
 import { formatAddress, formatResidence } from './residence'
+import { formatEuroCents } from './format'
 
 export interface ContractBundle {
   contract: Contract
@@ -269,16 +270,16 @@ ${secondStudent
 
 <article>
   <span class="art-title">Art. 4. HUURPRIJS EN KOSTEN</span><br/>
-  De huurprijs bedraagt <strong>€ ${effectiveMonthlyRent},00 per maand</strong>.<br/>
-  Vaste kosten per maand: € ${effectiveFixedCosts},00 (water, elektriciteit, verwarming en internet).<br/>
-  Studentenbelasting (${escapeHtml(studentTaxAuthority)}): € ${effectiveStudentTax},00 per maand.<br/>
-  <strong>Totaal maandelijkse betaling: € ${totalMonthly},00</strong><br/>
+  De huurprijs bedraagt <strong>${formatEuroCents(effectiveMonthlyRent)} per maand</strong>.<br/>
+  Vaste kosten per maand: ${formatEuroCents(effectiveFixedCosts)} (water, elektriciteit, verwarming en internet).<br/>
+  Studentenbelasting (${escapeHtml(studentTaxAuthority)}): ${formatEuroCents(effectiveStudentTax)} per maand.<br/>
+  <strong>Totaal maandelijkse betaling: ${formatEuroCents(totalMonthly)}</strong><br/>
   Conform art. 60 Vlaams Woninghuurdecreet dienen alle kosten en lasten verrekend te worden.
 </article>
 
 <article>
   <span class="art-title">Art. 5. BETALING</span><br/>
-  € ${totalMonthly},00 wordt maandelijks betaald door overschrijving, uiterlijk binnen vijf
+  ${formatEuroCents(totalMonthly)} wordt maandelijks betaald door overschrijving, uiterlijk binnen vijf
   kalenderdagen na de aanvang van de huurmaand.<br/>
   Bankrekeningnummer: <strong>${escapeHtml(formatIban(landlord))}</strong><br/>
   Op naam van: ${escapeHtml(formatLandlordName(landlord))}
@@ -286,7 +287,7 @@ ${secondStudent
 
 <article>
   <span class="art-title">Art. 6. WAARBORG</span><br/>
-  De huurwaarborg bedraagt <strong>€ ${room.deposit},00</strong> (twee maanden huurprijs: 2 × € ${effectiveMonthlyRent},00)
+  De huurwaarborg bedraagt <strong>${formatEuroCents(room.deposit)}</strong> (twee maanden huurprijs: 2 × ${formatEuroCents(effectiveMonthlyRent)})
   en wordt gestort op een geblokkeerde waarborgrekening op naam van de huurder vóór de aanvang van de huurperiode.
   De waarborg wordt vrijgemaakt binnen drie maanden nadat de huurder het goed verlaten heeft,
   tenzij de verhuurder de teruggave betwist bij aangetekende brief.
@@ -336,7 +337,7 @@ ${secondStudent
   <span class="art-title">Art. 13. VOORTIJDIGE BEËINDIGING</span><br/>
   De huurder kan voortijdig beëindigen via schriftelijke opzegging conform art. 39 van het
   Vlaams Woninghuurdecreet. Bij opzegging minder dan drie maanden vóór de startdatum is een
-  vergoeding van twee maanden huur (€ ${effectiveMonthlyRent * 2},00) verschuldigd.
+  vergoeding van twee maanden huur (${formatEuroCents(effectiveMonthlyRent * 2)}) verschuldigd.
 </article>
 
 <article>
@@ -384,14 +385,14 @@ Opgemaakt te ${escapeHtml(signingPlace)}, in twee originelen. Elke partij erkent
 <div class="sign-block">
   <div class="sign-line">
     <strong>Handtekening verhuurder</strong><br/>
-    ${landlordSignature ? `<img src="${landlordSignature}" alt="Handtekening verhuurder" style="max-height:70px;max-width:200px;display:block;margin:6px 0;" />` : '<br/><br/>'}
+    ${landlordSignature ? `<img src="${escapeHtml(landlordSignature)}" alt="Handtekening verhuurder" style="max-height:70px;max-width:200px;display:block;margin:6px 0;" />` : '<br/><br/>'}
     Naam: ${escapeHtml(formatLandlordName(landlord))}<br/>
     Datum: ${escapeHtml(signedDate)}<br/>
     Plaats: ${escapeHtml(signingPlace)}
   </div>
   <div class="sign-line">
     <strong>${escapeHtml(signatureParty.title)}</strong><br/>
-    ${studentSignatureDataUrl ? `<img src="${studentSignatureDataUrl}" alt="${escapeHtml(signatureParty.title)}" style="max-height:70px;max-width:200px;display:block;margin:6px 0;" />` : '<br/><br/>'}
+    ${studentSignatureDataUrl ? `<img src="${escapeHtml(studentSignatureDataUrl)}" alt="${escapeHtml(signatureParty.title)}" style="max-height:70px;max-width:200px;display:block;margin:6px 0;" />` : '<br/><br/>'}
     Naam: ${escapeHtml(signatureParty.name)}<br/>
     Datum: ${escapeHtml(signedDate)}<br/>
     Plaats: _____________________
@@ -508,7 +509,7 @@ export function generateInspectionHtml({ title, type, createdAt, overviewPhotoUr
   const overviewGallery = overviewPhotoUrls.length
     ? `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0;">
         ${overviewPhotoUrls
-          .map(url => `<img style="width:100%;height:160px;object-fit:cover;border-radius:6px;" src="${url}" alt="Overzichtsfoto" />`)
+          .map(url => `<img style="width:100%;height:160px;object-fit:cover;border-radius:6px;" src="${escapeHtml(url)}" alt="Overzichtsfoto" />`)
           .join('')}
       </div>`
     : ''
@@ -532,7 +533,7 @@ export function generateInspectionHtml({ title, type, createdAt, overviewPhotoUr
                   <span style="font-weight:bold;">${escapeHtml(item.itemName)}</span>
                   <span>${escapeHtml(inspectionValueLabel(item.itemName, item.condition, item.keyCount, item.meterValue, item.meterUnit))}</span>
                 </div>
-                ${item.photoUrl ? `<img style="width:100%;max-height:220px;object-fit:cover;margin-top:8px;border-radius:6px;" src="${item.photoUrl}" alt="${escapeHtml(item.itemName)}" />` : ''}
+                ${item.photoUrl ? `<img style="width:100%;max-height:220px;object-fit:cover;margin-top:8px;border-radius:6px;" src="${escapeHtml(item.photoUrl)}" alt="${escapeHtml(item.itemName)}" />` : ''}
               </div>
             `,
             )

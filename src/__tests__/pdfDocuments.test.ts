@@ -238,11 +238,12 @@ describe('generateContractHtml — prijssnapshot per contract', () => {
       ...mockBundle,
       contract: { ...CONTRACTS[0], monthlyRent: 500, fixedCosts: 75, studentTax: 15 },
     })
-    expect(html).toContain('€ 500,00 per maand')
-    expect(html).toContain('Vaste kosten per maand: € 75,00')
-    expect(html).toContain('Studentenbelasting (Stad Gent): € 15,00 per maand')
-    expect(html).toContain('2 × € 500,00')
-    expect(html).toContain('€ 1000,00')
+    const text = html.replace(/\u00a0/g, ' ')
+    expect(text).toContain('€ 500,00 per maand')
+    expect(text).toContain('Vaste kosten per maand: € 75,00')
+    expect(text).toContain('Studentenbelasting (Stad Gent): € 15,00 per maand')
+    expect(text).toContain('2 × € 500,00')
+    expect(text).toContain('€ 1.000,00')
   })
 
   it('valt terug op de huidige kamerprijzen wanneer het contract geen snapshot heeft', () => {
@@ -250,7 +251,7 @@ describe('generateContractHtml — prijssnapshot per contract', () => {
       ...mockBundle,
       contract: { ...CONTRACTS[0], monthlyRent: undefined, fixedCosts: undefined, studentTax: undefined },
     })
-    expect(html).toContain(`€ ${ROOMS[0].monthlyRent},00 per maand`)
+    expect(html.replace(/\u00a0/g, ' ')).toContain(`€ ${ROOMS[0].monthlyRent},00 per maand`)
   })
 })
 
@@ -303,5 +304,45 @@ describe('generateInspectionHtml', () => {
 
     expect(html).toContain('Elektriciteitsmeter')
     expect(html).toContain('1234 kWh')
+  })
+})
+
+describe('generateContractHtml — bedragformaat', () => {
+  it('toont een geïndexeerde huur met komma en centen, zonder float-ruis', () => {
+    const html = generateContractHtml({
+      ...mockBundle,
+      contract: { ...CONTRACTS[0], monthlyRent: 463.47, fixedCosts: 30.1, studentTax: 12 },
+    }).replace(/\u00a0/g, ' ')
+    expect(html).toContain('€ 463,47 per maand')
+    expect(html).toContain('Totaal maandelijkse betaling: € 493,57')
+    expect(html).toContain('(€ 926,94)')
+    expect(html).not.toContain('463.47')
+    expect(html).not.toMatch(/493\.5700/)
+  })
+})
+
+describe("generateInspectionHtml — escaping van foto-URL's", () => {
+  it("escapet aanhalingstekens in overzichts- en itemfoto's", () => {
+    const evil = 'x" onerror="alert(1)'
+    const html = generateInspectionHtml({
+      title: 'Start',
+      type: 'start',
+      overviewPhotoUrls: [evil],
+      items: [{ category: 'Keuken', itemName: 'Vloer', condition: 'good', keyCount: null, meterValue: null, meterUnit: null, photoUrl: evil }],
+    })
+    expect(html).not.toContain('onerror="alert(1)')
+    expect(html.match(/x&quot; onerror=&quot;alert\(1\)/g)).toHaveLength(2)
+  })
+})
+
+describe('generateContractHtml — escaping van handtekeningen', () => {
+  it('escapet de src van beide handtekeningen', () => {
+    const html = generateContractHtml({
+      ...mockBundle,
+      landlordSignatureDataUrl: 'a"><script>alert(1)</script>',
+      studentSignatureDataUrl: 'b" onerror="alert(2)',
+    })
+    expect(html).not.toContain('<script>alert(1)')
+    expect(html).not.toContain('onerror="alert(2)')
   })
 })

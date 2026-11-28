@@ -2,6 +2,7 @@ import type { Contract, Inspection, InspectionItem, InspectionMeterUnit, Inspect
 import { CONTRACTS, DEFAULT_INSPECTION_CATEGORIES, MOCK_HEALTH_INDEX, MOCK_INSPECTION_ITEMS, MOCK_INSPECTIONS, MOCK_LANDLORD_PROFILE, PROPERTIES, ROOMS, STUDENTS } from './mockData'
 import { calculateIndexedRentPure } from './indexation'
 import { isSupabaseConfigured, supabase } from './supabase'
+import { isSafePhotoUrl } from '../../supabase/functions/_shared/validation.ts'
 
 interface PropertyRow {
   id: string
@@ -450,9 +451,8 @@ export async function getSchoolYears(): Promise<string[]> {
         .select('label')
         .eq('owner_id', userData.user.id)
 
-      if (!error && data) {
-        custom = data.map(row => row.label as string)
-      }
+      if (error) throw error
+      custom = (data ?? []).map(row => row.label as string)
     }
   }
 
@@ -629,13 +629,14 @@ async function getTokenStatusesByContract(contractIds: string[]): Promise<Map<st
 
   if (!isSupabaseConfigured) return tokenStatuses
 
-  const { data: tokens } = await supabase
+  const { data: tokens, error } = await supabase
     .from('inspection_tokens')
     .select('contract_id, status')
     .in('contract_id', contractIds)
     .in('status', ['pending', 'submitted'])
     .order('created_at', { ascending: false })
 
+  if (error) throw error
   if (tokens) {
     for (const t of tokens as Array<{ contract_id: string; status: string }>) {
       if (!tokenStatuses.has(t.contract_id)) {
@@ -754,20 +755,19 @@ function getLandlordProfileFromStorage(): LandlordProfile {
   try {
     const stored = localStorage.getItem(LANDLORD_PROFILE_KEY)
     if (stored) return JSON.parse(stored) as LandlordProfile
-  } catch {
-    // ignore parse errors
+  } catch (error) {
+    console.warn('Opgeslagen demoprofiel kon niet gelezen worden', error)
   }
   return MOCK_LANDLORD_PROFILE
 }
 
 export async function getLandlordProfile(): Promise<LandlordProfile> {
-  if (isSupabaseConfigured) {
-    const { data, error } = await supabase.rpc('get_landlord_profile')
+  if (!isSupabaseConfigured) return getLandlordProfileFromStorage()
 
-    if (!error && data && data.length > 0) return mapLandlordProfile(data[0] as LandlordProfileRow)
-  }
-
-  return getLandlordProfileFromStorage()
+  // A failed load must not show an empty form: saving it would overwrite the real profile.
+  const { data, error } = await supabase.rpc('get_landlord_profile')
+  if (error) throw error
+  return data && data.length > 0 ? mapLandlordProfile(data[0] as LandlordProfileRow) : MOCK_LANDLORD_PROFILE
 }
 
 const REQUIRED_LANDLORD_PROFILE_FIELDS: Array<keyof LandlordProfile> = [
@@ -821,7 +821,8 @@ export async function getInspectionCategories(propertyId: string): Promise<Inspe
     .eq('property_id', propertyId)
     .maybeSingle()
 
-  if (error || !data) return DEFAULT_INSPECTION_CATEGORIES
+  if (error) throw error
+  if (!data) return DEFAULT_INSPECTION_CATEGORIES
   return data.categories as InspectionTemplateCategory[]
 }
 
@@ -847,31 +848,55 @@ export async function saveConceptSentAt(contractId: string): Promise<void> {
   if (error) throw error
 }
 
-export async function sendContractEmail(
-  to: string,
-  name: string,
-  html: string,
-  pdfBase64?: string,
-  isConcept?: boolean,
-): Promise<void> {
-  if (!isSupabaseConfigured) return
-  const { error } = await supabase.functions.invoke('send-contract-email', {
-    body: { to, name, html, pdfBase64, isConcept },
-  })
+// shortcut: callers that do not pass contractId get the newest contract of the student with this
+// e-mail address; the edge function still checks ownership. Pass contract.id from ContractDetailPage.
+async function findContractIdByStudentEmail(email: string): Promise<string> {
+  const { data: students, error } = await supabase.from('students').select('id').eq('email', email)
+  if (error) throw error
+  const ids = ((students as Array<{ id: string }> | null) ?? []).map(student => student.id)
+  if (ids.length > 0) {
+    const { data, error: contractError } = await supabase
+      .from('contracts')
+      .select('id')
+      .or(`student_id.in.(${ids.join(',')}),second_student_id.in.(${ids.join(',')})`)
+      .order('created_at', { ascending: false })
+      .limit(1)
+    if (contractError) throw contractError
+    const id = (data as Array<{ id: string }> | null)?.[0]?.id
+    if (id) return id
+  }
+  throw new Error('Geen contract gevonden voor dit e-mailadres.')
+}
+
+async function invokeEmailFunction(body: Record<string, unknown>): Promise<void> {
+  const { error } = await supabase.functions.invoke('send-contract-email', { body })
   if (error) {
+    // The function returns a Dutch message in { error }; show that instead of the generic non-2xx text.
     const response = (error as { context?: Response }).context
-    if (response) {
-      try {
-        const body = await response.clone().json() as { error?: string }
-        if (body.error) throw new Error(body.error)
-      } catch (parseError) {
-        if (parseError instanceof Error && parseError.message !== 'Unexpected end of JSON input') {
-          throw parseError
-        }
-      }
-    }
+    const details = await response?.clone().json().catch(() => null) as { error?: string } | null | undefined
+    if (details?.error) throw new Error(details.error)
     throw error
   }
+}
+
+export async function sendContractEmail(
+  to: string,
+  _name: string,
+  _html: string,
+  pdfBase64?: string,
+  isConcept?: boolean,
+  contractId?: string,
+): Promise<void> {
+  if (!isSupabaseConfigured) return
+  // The mail body is built server-side; only the PDF travels along.
+  if (!pdfBase64) throw new Error('De PDF kon niet gemaakt worden. Probeer het opnieuw.')
+  await invokeEmailFunction({
+    kind: 'contract',
+    contractId: contractId ?? await findContractIdByStudentEmail(to),
+    to,
+    pdfBase64,
+    isConcept: Boolean(isConcept),
+  })
 }
 
 export async function createPropertyData(input: PropertyInput): Promise<Property> {
@@ -1243,8 +1268,9 @@ export async function deleteContractBundleData(contractId: string): Promise<void
       }
     }
 
+    const orphanIds = unreferencedStudentIds(studentIds, CONTRACTS)
     for (let index = STUDENTS.length - 1; index >= 0; index -= 1) {
-      if (studentIds.includes(STUDENTS[index].id)) {
+      if (orphanIds.includes(STUDENTS[index].id)) {
         STUDENTS.splice(index, 1)
       }
     }
@@ -1280,13 +1306,36 @@ export async function deleteContractBundleData(contractId: string): Promise<void
     .eq('id', contractId)
   if (contractError) throw contractError
 
-  if (studentIds.length > 0) {
+  if (studentIds.length === 0) return
+
+  // A renewal reuses the student; deleting a still-referenced student would cascade to the other contracts.
+  const { data: remaining, error: remainingError } = await supabase
+    .from('contracts')
+    .select('student_id, second_student_id')
+    .or(`student_id.in.(${studentIds.join(',')}),second_student_id.in.(${studentIds.join(',')})`)
+  if (remainingError) throw remainingError
+
+  const orphanIds = unreferencedStudentIds(
+    studentIds,
+    ((remaining as Array<{ student_id: string; second_student_id: string | null }> | null) ?? [])
+      .map(row => ({ studentId: row.student_id, secondStudentId: row.second_student_id ?? undefined })),
+  )
+  if (orphanIds.length > 0) {
     const { error: studentError } = await supabase
       .from('students')
       .delete()
-      .in('id', studentIds)
+      .in('id', orphanIds)
     if (studentError) throw studentError
   }
+}
+
+/** Students that no remaining contract points to (as first or second student). */
+export function unreferencedStudentIds(
+  studentIds: string[],
+  remainingContracts: Array<Pick<Contract, 'studentId' | 'secondStudentId'>>,
+): string[] {
+  const used = new Set(remainingContracts.flatMap(contract => [contract.studentId, contract.secondStudentId]))
+  return studentIds.filter(id => !used.has(id))
 }
 
 export async function saveInspectionData(input: SaveInspectionInput): Promise<string | null> {
@@ -1401,6 +1450,13 @@ export async function getInspectionTokenForContract(contractId: string): Promise
   return mapInspectionToken(data as InspectionTokenRow)
 }
 
+/** Student photos end up in printable HTML: only accept base64 images or our own storage URLs. */
+export function assertSafePhotoUrls(urls: unknown[]): void {
+  if (!urls.every(url => isSafePhotoUrl(url, import.meta.env.VITE_SUPABASE_URL))) {
+    throw new Error('Deze plaatsbeschrijving bevat een ongeldige foto. Wijs ze af en vraag een nieuwe aan.')
+  }
+}
+
 export async function approveInspectionToken(
   tokenId: string,
   contractId: string,
@@ -1412,6 +1468,7 @@ export async function approveInspectionToken(
   if (!isSupabaseConfigured) return
 
   const allItems = [...landlordItems, ...studentItems]
+  assertSafePhotoUrls([...studentPhotoUrls, ...allItems.map(item => item.photoUrl).filter(url => url != null)])
 
   const { data: inspData, error: inspError } = await supabase
     .from('inspections')
@@ -1452,28 +1509,16 @@ export async function approveInspectionToken(
 
 export async function sendInspectionDelegationEmail(
   studentEmail: string,
-  studentName: string,
-  propertyName: string,
-  roomNumber: string,
+  _studentName: string,
+  _propertyName: string,
+  _roomNumber: string,
   tokenUrl: string,
-  expiresAt: string,
+  _expiresAt?: string,
 ): Promise<void> {
   if (!isSupabaseConfigured) return
-
-  const { error } = await supabase.functions.invoke('send-contract-email', {
-    body: {
-      to: studentEmail,
-      name: studentName,
-      subject: `Vul je plaatsbeschrijving in — ${propertyName} kamer ${roomNumber}`,
-      html: `<p>Hallo ${studentName},</p>
-             <p>Je verhuurder vraagt je om de plaatsbeschrijving in te vullen voor ${propertyName}, kamer ${roomNumber}.</p>
-             <p><a href="${tokenUrl}">Klik hier om de plaatsbeschrijving in te vullen</a></p>
-             <p>Deze link is geldig tot ${new Date(expiresAt).toLocaleDateString('nl-BE', { day: 'numeric', month: 'long', year: 'numeric' })}.</p>
-             <p>Met vriendelijke groeten,<br>KotStart</p>`,
-    },
-  })
-
-  if (error) throw error
+  // Name, room, link and expiry come from the database via the token; the template lives in the function.
+  const token = new URL(tokenUrl).pathname.split('/').pop()
+  await invokeEmailFunction({ kind: 'inspection_delegation', token, to: studentEmail })
 }
 
 export async function rejectInspectionToken(tokenId: string): Promise<string | null> {

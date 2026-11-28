@@ -132,9 +132,9 @@ export default function ContractDetailPage() {
       } catch (pdfError) {
         console.error('Concept PDF-generatie mislukt, verstuur HTML fallback:', pdfError)
       }
-      await sendContractEmail(student.email, `${student.firstName} ${student.lastName}`, html, pdfBase64, true)
+      await sendContractEmail(student.email, `${student.firstName} ${student.lastName}`, html, pdfBase64, true, contract.id)
       if (secondStudent?.email) {
-        await sendContractEmail(secondStudent.email, `${secondStudent.firstName} ${secondStudent.lastName}`, html, pdfBase64, true)
+        await sendContractEmail(secondStudent.email, `${secondStudent.firstName} ${secondStudent.lastName}`, html, pdfBase64, true, contract.id)
       }
       await saveConceptSentAt(contract.id)
       const conceptSentAt = new Date().toISOString()
@@ -178,9 +178,9 @@ export default function ContractDetailPage() {
       }
       setStatusMessage('Contract wordt verstuurd...')
       const recipients = [student.email]
-      await sendContractEmail(student.email, `${student.firstName} ${student.lastName}`, html, pdfBase64)
+      await sendContractEmail(student.email, `${student.firstName} ${student.lastName}`, html, pdfBase64, false, contract.id)
       if (secondStudent?.email) {
-        await sendContractEmail(secondStudent.email, `${secondStudent.firstName} ${secondStudent.lastName}`, html, pdfBase64)
+        await sendContractEmail(secondStudent.email, `${secondStudent.firstName} ${secondStudent.lastName}`, html, pdfBase64, false, contract.id)
         recipients.push(secondStudent.email)
       }
       await updateContractStatus(contract.id, 'sent')

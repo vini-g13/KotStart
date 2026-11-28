@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { User } from '@supabase/supabase-js'
@@ -161,6 +161,8 @@ describe('AccountPage', () => {
 
   it('slaat verhuurderprofiel op en toont naam/voornaam read-only in profiel verhuurder', async () => {
     renderPage()
+    // Saving is blocked until the profile has loaded, so let the load resolve first.
+    await act(async () => {})
 
     fireEvent.change(screen.getByLabelText('Voornaam'), {
       target: { value: 'Geert' },

@@ -44,7 +44,14 @@ export default function DashboardPage() {
   const [showProfileWarning, setShowProfileWarning] = useState(false)
 
   useEffect(() => {
-    getLandlordProfile().then(profile => setProfileComplete(isLandlordProfileComplete(profile)))
+    getLandlordProfile()
+      .then(profile => {
+        const complete = isLandlordProfileComplete(profile)
+        setProfileComplete(complete)
+        // First visit with an empty profile: say up front what is needed before the first contract.
+        if (!complete) setShowProfileWarning(true)
+      })
+      .catch(() => setProfileComplete(true))
   }, [])
 
   useEffect(() => {
@@ -160,10 +167,10 @@ export default function DashboardPage() {
             <span className="text-sm font-semibold text-amber-900">Vul je verhuurdersprofiel aan om contracten aan te maken.</span>
             <button
               type="button"
-              onClick={() => navigate('/account')}
+              onClick={() => navigate('/account', { state: { from: 'dashboard' } })}
               className="shrink-0 rounded-lg bg-amber-100 px-3 py-1.5 text-xs font-bold text-amber-900 hover:bg-amber-200 transition-colors"
             >
-              Ga naar Account
+              Profiel invullen
             </button>
           </div>
         )}

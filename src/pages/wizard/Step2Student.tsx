@@ -1,6 +1,7 @@
 import { type ChangeEvent, useState } from 'react'
 import { AlertCircle, Camera } from 'lucide-react'
 import { cn } from '../../lib/cn'
+import { resizeImage } from '../../lib/image'
 import InstitutionSelect from '../../components/InstitutionSelect'
 import { isValidBelgianPostalCode } from '../../lib/residence'
 import {
@@ -152,10 +153,11 @@ function StudentForm({
 
   function handlePhotoChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
+    event.target.value = ''
     if (!file) return
-    const reader = new FileReader()
-    reader.onload = () => onChange('photoUrl', reader.result as string)
-    reader.readAsDataURL(file)
+    resizeImage(file)
+      .then(url => onChange('photoUrl', url))
+      .catch(() => alert('Deze foto kon niet gelezen worden. Kies een JPG of PNG.'))
   }
 
   return (

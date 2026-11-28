@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,600;12..96,700&display=swap');
+@import '@fontsource-variable/bricolage-grotesque/opsz.css'; /* self-hosted: CSP allows only font-src 'self' */
 
 @tailwind base;
 @tailwind components;
@@ -11,7 +11,7 @@ input, select, textarea {
 
 @layer base {
   html {
-    font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+    font-family: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', system-ui, sans-serif;
   }
 
   body {

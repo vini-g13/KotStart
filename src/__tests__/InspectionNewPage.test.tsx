@@ -4,6 +4,9 @@ import { describe, expect, it, vi } from 'vitest'
 import InspectionNewPage from '../pages/InspectionNewPage'
 import { saveInspectionData } from '../lib/data'
 
+// jsdom cannot decode images, so stand in for the canvas resize.
+vi.mock('../lib/image', () => ({ resizeImage: vi.fn(async () => 'data:image/jpeg;base64,AAAA') }))
+
 vi.mock('../lib/data', async () => {
   const actual = await vi.importActual<typeof import('../lib/data')>('../lib/data')
   return {

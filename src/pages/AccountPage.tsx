@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Check, Save } from 'lucide-react'
 import AppShell from '../components/layout/AppShell'
 import FilterDropdown from '../components/ui/FilterDropdown'
-import { getLandlordProfile, saveLandlordProfile } from '../lib/data'
+import { getLandlordProfile, saveLandlordProfile, isLandlordProfileComplete } from '../lib/data'
 import { MOCK_LANDLORD_PROFILE, PROPERTIES, SCHOOL_YEARS } from '../lib/mockData'
 import { useAuth } from '../contexts/AuthContext'
 import { cn } from '../lib/cn'
@@ -60,6 +60,7 @@ export default function AccountPage() {
   const initialProfile = useRef<LandlordProfile>(MOCK_LANDLORD_PROFILE)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [profileLoaded, setProfileLoaded] = useState(false)
 
   const [emailEditMode, setEmailEditMode] = useState(false)
   const [newEmail, setNewEmail] = useState('')
@@ -74,6 +75,7 @@ export default function AccountPage() {
 
   const { user, signOut, updateEmail, updatePassword } = useAuth()
   const navigate = useNavigate()
+  const cameFromDashboard = (useLocation().state as { from?: string } | null)?.from === 'dashboard'
 
   useEffect(() => {
     let cancelled = false
@@ -82,7 +84,11 @@ export default function AccountPage() {
       if (!cancelled) {
         setProfile(loaded)
         initialProfile.current = loaded
+        setProfileLoaded(true)
       }
+    }).catch(() => {
+      // Never show an empty form after a failed load: saving it would overwrite the real profile.
+      if (!cancelled) setError('Je profiel kon niet geladen worden. Herlaad de pagina en probeer opnieuw.')
     })
 
     return () => { cancelled = true }
@@ -90,7 +96,7 @@ export default function AccountPage() {
 
   const dirty = JSON.stringify(profile) !== JSON.stringify(initialProfile.current)
   const ibanValid = profile.iban.length === 0 || profile.iban.length === (IBAN_LENGTH[profile.ibanCountry] ?? 14)
-  const canSave = dirty && ibanValid
+  const canSave = profileLoaded && dirty && ibanValid
 
   function handleProfileChange(key: Exclude<keyof LandlordProfile, 'ibanCountry'>, value: string) {
     setProfile(prev => ({ ...prev, [key]: value }))
@@ -111,6 +117,11 @@ export default function AccountPage() {
       await saveLandlordProfile(profile)
       initialProfile.current = profile
       setSaved(true)
+      // Came here to unlock contracts: go straight back once the profile is complete.
+      if (cameFromDashboard && isLandlordProfileComplete(profile)) {
+        setTimeout(() => navigate('/'), 700)
+        return
+      }
       setTimeout(() => setSaved(false), 3000)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Profiel kon niet worden opgeslagen')

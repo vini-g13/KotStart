@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowLeft, ArrowRight, Camera, Check, CheckCircle, Loader2, X } from 'lucide-react'
 import { cn } from '../lib/cn'
+import { resizeImage } from '../lib/image'
 
 type Condition = 'good' | 'moderate' | 'bad' | 'unusable'
 
@@ -44,12 +45,16 @@ function itemKey(categoryId: string, itemName: string) {
   return `${categoryId}:${itemName}`
 }
 
+const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY ?? ''
+// Public anon key only: lets the Supabase gateway pass the call whether or not verify_jwt is on.
+const FUNCTION_HEADERS = { 'Content-Type': 'application/json', apikey: anonKey, Authorization: `Bearer ${anonKey}` }
+
+// Re-encodes to a downscaled JPEG: keeps uploads under the server limit and drops SVG/other types.
 function readImage(event: ChangeEvent<HTMLInputElement>, onLoad: (url: string) => void) {
   const file = event.target.files?.[0]
+  event.target.value = ''
   if (!file) return
-  const reader = new FileReader()
-  reader.onload = () => onLoad(reader.result as string)
-  reader.readAsDataURL(file)
+  resizeImage(file).then(onLoad).catch(() => alert('Deze foto kon niet gelezen worden. Kies een JPG of PNG.'))
 }
 
 export default function InspectionStudentPage() {
@@ -79,7 +84,12 @@ export default function InspectionStudentPage() {
 
     async function validate() {
       try {
-        const res = await fetch(`${baseUrl}/functions/v1/inspection-token-validate?token=${encodeURIComponent(token!)}`)
+        // POST with the token in the body: the function rejects GET so tokens stay out of access logs.
+        const res = await fetch(`${baseUrl}/functions/v1/inspection-token-validate`, {
+          method: 'POST',
+          headers: FUNCTION_HEADERS,
+          body: JSON.stringify({ token }),
+        })
         if (!res.ok) {
           const body = await res.json().catch(() => null)
           const message = body?.error || 'Ongeldige link.'
@@ -200,7 +210,7 @@ export default function InspectionStudentPage() {
     try {
       const res = await fetch(`${baseUrl}/functions/v1/inspection-token-submit`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: FUNCTION_HEADERS,
         body: JSON.stringify({
           token,
           studentItems,

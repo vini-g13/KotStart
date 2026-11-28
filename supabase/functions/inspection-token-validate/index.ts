@@ -1,32 +1,17 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-
-const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'content-type',
-  'Access-Control-Allow-Methods': 'GET, OPTIONS',
-}
-
-function jsonResponse(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
-  })
-}
+import { jsonResponse, preflight, readJson } from '../_shared/http.ts'
+import { isUuid } from '../_shared/validation.ts'
 
 serve(async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: CORS_HEADERS })
-  }
-
-  if (req.method !== 'GET') {
-    return jsonResponse({ error: 'Method niet toegestaan' }, 405)
-  }
+  if (req.method === 'OPTIONS') return preflight(req)
+  // POST with the token in the body: a token in the querystring ends up in access logs.
+  if (req.method !== 'POST') return jsonResponse(req, { error: 'Methode niet toegestaan.' }, 405)
 
   try {
-    const url = new URL(req.url)
-    const token = url.searchParams.get('token')
-    if (!token) return jsonResponse({ error: 'Token ontbreekt', code: 'invalid' }, 400)
+    const body = await readJson(req, 1_000) as { token?: unknown } | undefined
+    const token = body?.token
+    if (!isUuid(token)) return jsonResponse(req, { error: 'Ongeldige link.', code: 'invalid' }, 400)
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!
     const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
@@ -38,16 +23,17 @@ serve(async (req) => {
       .eq('token', token)
       .maybeSingle()
 
-    if (tokenError || !tokenRow) {
-      return jsonResponse({ error: 'Ongeldige link.', code: 'invalid' }, 404)
+    if (tokenError) throw tokenError
+    if (!tokenRow) {
+      return jsonResponse(req, { error: 'Ongeldige link.', code: 'invalid' }, 404)
     }
 
     if (tokenRow.status !== 'pending') {
-      return jsonResponse({ error: 'Deze plaatsbeschrijving is al ingevuld.', code: 'used' }, 410)
+      return jsonResponse(req, { error: 'Deze plaatsbeschrijving is al ingevuld.', code: 'used' }, 410)
     }
 
     if (new Date(tokenRow.expires_at) < new Date()) {
-      return jsonResponse({ error: 'Deze link is verlopen. Neem contact op met je verhuurder.', code: 'expired' }, 410)
+      return jsonResponse(req, { error: 'Deze link is verlopen. Neem contact op met je verhuurder.', code: 'expired' }, 410)
     }
 
     const { data: student } = await supabase
@@ -112,13 +98,14 @@ serve(async (req) => {
       }))
       .filter(cat => cat.items.length > 0)
 
-    return jsonResponse({
+    return jsonResponse(req, {
       propertyName: tokenRow.properties.name,
       roomNumber: room?.room_number ?? '',
       studentFirstName: student?.first_name ?? '',
       categories: studentCategories,
     })
   } catch (err) {
-    return jsonResponse({ error: err instanceof Error ? err.message : 'Onbekende fout', code: 'error' }, 500)
+    console.error('inspection-token-validate', err)
+    return jsonResponse(req, { error: 'Er ging iets mis. Probeer het later opnieuw.', code: 'error' }, 500)
   }
 })
