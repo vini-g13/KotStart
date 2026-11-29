@@ -124,12 +124,6 @@ export default function LoginPage() {
                   {lastUsed === 'google' && <LastUsedBadge />}
                 </button>
               )}
-              {showGoogle && (
-                <p className="mt-2 text-center text-xs text-slate-500">
-                  Met Google verdergaan betekent dat je de <Link to="/voorwaarden" className="underline">voorwaarden</Link> en de <Link to="/privacy" className="underline">privacyverklaring</Link> aanvaardt.
-                </p>
-              )}
-
               {!showForm && (
                 <button
                   type="button"
@@ -233,11 +227,20 @@ export default function LoginPage() {
         </p>
       )}
 
-      <p className="mt-3 text-center text-xs text-slate-500">
-        <Link to="/voorwaarden" className="inline-flex min-h-11 items-center underline-offset-2 hover:underline">Voorwaarden</Link>
-        <span aria-hidden="true" className="mx-2">·</span>
-        <Link to="/privacy" className="inline-flex min-h-11 items-center underline-offset-2 hover:underline">Privacyverklaring</Link>
-      </p>
+      {/* Google signs people up without the registration checkbox, so the consent line stays whenever Google is offered. */}
+      {showGoogle ? (
+        <p className="mt-3 text-center text-xs leading-6 text-slate-500">
+          Door verder te gaan aanvaard je de{' '}
+          <Link to="/voorwaarden" className="py-1 underline underline-offset-2">voorwaarden</Link> en de{' '}
+          <Link to="/privacy" className="py-1 underline underline-offset-2">privacyverklaring</Link>.
+        </p>
+      ) : (
+        <p className="mt-3 text-center text-xs text-slate-500">
+          <Link to="/voorwaarden" className="inline-flex min-h-11 items-center underline-offset-2 hover:underline">Voorwaarden</Link>
+          <span aria-hidden="true" className="mx-2">·</span>
+          <Link to="/privacy" className="inline-flex min-h-11 items-center underline-offset-2 hover:underline">Privacyverklaring</Link>
+        </p>
+      )}
     </main>
     </div>
   )
