@@ -14,6 +14,12 @@ describe('generateContractHtml', () => {
     expect(typeof generateContractHtml(mockBundle)).toBe('string')
   })
 
+  it('gebruikt een witte documentachtergrond los van de app-styling', () => {
+    const html = generateContractHtml(mockBundle)
+
+    expect(html).toContain('html, body { background: #fff !important; }')
+  })
+
   it('bevat de naam van de student', () => {
     const html = generateContractHtml(mockBundle)
     expect(html).toContain('Emma Janssen')
