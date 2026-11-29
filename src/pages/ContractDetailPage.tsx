@@ -9,6 +9,8 @@ import type { Contract, Inspection, InspectionItem, LandlordProfile, Property, R
 import { generateContractHtml, generateContractPdfBase64, printContractDocument, signatoryFor } from '../lib/pdfDocuments'
 import SignatureModal from '../components/SignatureModal'
 import { isMinor } from './wizard/types'
+import { formatEuro } from '../lib/format'
+import { SkeletonDetail } from '../components/ui/Skeleton'
 
 const ROOM_TYPE_LABEL = {
   studio: 'Studio',
@@ -81,7 +83,7 @@ export default function ContractDetailPage() {
   }, [id])
 
   if (loading) {
-    return <div className="p-8 text-sm font-semibold text-slate-500">Contract laden...</div>
+    return <SkeletonDetail label="Contract laden" />
   }
 
   if (error) {
@@ -193,11 +195,17 @@ export default function ContractDetailPage() {
         console.error('PDF-generatie mislukt, verstuur HTML fallback:', pdfError)
       }
       setStatusMessage('Contract wordt verstuurd...')
-      const recipients = [student.email]
-      await sendContractEmail(student.email, `${student.firstName} ${student.lastName}`, html, pdfBase64, false, contract.id)
-      if (secondStudent?.email) {
-        await sendContractEmail(secondStudent.email, `${secondStudent.firstName} ${secondStudent.lastName}`, html, pdfBase64, false, contract.id)
-        recipients.push(secondStudent.email)
+      // Every tenant gets the contract; for a minor also the guardian who signed. Same address only once.
+      const recipients: string[] = []
+      for (const tenant of secondStudent ? [student, secondStudent] : [student]) {
+        const parties = [{ email: tenant.email, name: `${tenant.firstName} ${tenant.lastName}` }]
+        if (signatoryFor(tenant).isGuardian && tenant.guardianEmail) parties.push({ email: tenant.guardianEmail, name: tenant.guardianName ?? '' })
+        for (const party of parties) {
+          const email = party.email?.trim()
+          if (!email || recipients.some(sent => sent.toLowerCase() === email.toLowerCase())) continue
+          await sendContractEmail(email, party.name, html, pdfBase64, false, contract.id)
+          recipients.push(email)
+        }
       }
       await updateContractStatus(contract.id, 'sent')
       const sentAt = new Date().toISOString()
@@ -344,7 +352,7 @@ export default function ContractDetailPage() {
                 done={true}
                 date={contract.createdAt}
                 datePrefix="Concept"
-                secondaryAction={!sentDone && !contract.conceptSentAt && conceptSendStatus !== 'sending' ? handleSendConcept : undefined}
+                secondaryAction={!signedDone && !contract.conceptSentAt && conceptSendStatus !== 'sending' ? handleSendConcept : undefined}
                 secondaryLabel={!sentDone && !contract.conceptSentAt && conceptSendStatus !== 'sending' ? 'Concept sturen' : undefined}
                 conceptSentAt={contract.conceptSentAt}
               />
@@ -401,10 +409,10 @@ export default function ContractDetailPage() {
               title="Contract"
               rows={[
                 ['Schooljaar', contract.schoolYear],
-                ['Huurprijs', `€ ${effectiveMonthlyRent}/maand`],
-                ['Vaste kosten', `€ ${effectiveFixedCosts}/maand`],
-                ['Studentenbelasting', `€ ${effectiveStudentTax}/maand`],
-                ['Waarborg', `€ ${room.deposit}`],
+                ['Huurprijs', `${formatEuro(effectiveMonthlyRent)}/maand`],
+                ['Vaste kosten', `${formatEuro(effectiveFixedCosts)}/maand`],
+                ['Studentenbelasting', `${formatEuro(effectiveStudentTax)}/maand`],
+                ['Waarborg', formatEuro(room.deposit)],
               ]}
             />
           </section>

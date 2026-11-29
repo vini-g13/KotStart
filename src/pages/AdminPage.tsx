@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getAdminStats, type AdminStats } from '../lib/data'
 import { useAuth } from '../contexts/AuthContext'
+import { SkeletonDetail } from '../components/ui/Skeleton'
 
 const pct = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 100)}%` : '–')
 const sum = (record: Partial<Record<string, number>>) => Object.values(record).reduce<number>((a, b) => a + (b ?? 0), 0)
@@ -58,7 +59,7 @@ export default function AdminPage() {
   }
 
   if (!stats) {
-    return <p className="py-20 text-center text-sm font-semibold text-slate-500">Laden...</p>
+    return <SkeletonDetail label="Laden" />
   }
 
   const contracts = sum(stats.contractsByStatus)

@@ -1,6 +1,7 @@
 import { Home, User } from 'lucide-react'
 import type { Room } from '../../types'
 import { isMinor, type StudentFormData } from './types'
+import { formatBirthDate, formatEuro } from '../../lib/format'
 
 interface Step4ReviewProps {
   room: Room
@@ -50,10 +51,10 @@ export default function Step4Review({ room, students }: Step4ReviewProps) {
       <SectionCard icon={Home} title="Kamer">
         <InfoRow label="Kamer" value={`Kamer ${room.roomNumber}`} />
         <InfoRow label="Type" value={ROOM_TYPE_LABEL[room.roomType]} />
-        <InfoRow label="Huurprijs" value={`€ ${room.monthlyRent}/maand`} />
-        <InfoRow label="Vaste kosten" value={`€ ${room.fixedCosts}/maand`} />
-        <InfoRow label="Studentenbelasting" value={`€ ${room.studentTax}/maand`} />
-        <InfoRow label="Waarborg" value={`€ ${room.deposit}`} />
+        <InfoRow label="Huurprijs" value={`${formatEuro(room.monthlyRent)}/maand`} />
+        <InfoRow label="Vaste kosten" value={`${formatEuro(room.fixedCosts)}/maand`} />
+        <InfoRow label="Studentenbelasting" value={`${formatEuro(room.studentTax)}/maand`} />
+        <InfoRow label="Waarborg" value={formatEuro(room.deposit)} />
       </SectionCard>
 
       {students.map((student, index) => {
@@ -70,7 +71,7 @@ export default function Step4Review({ room, students }: Step4ReviewProps) {
             <InfoRow label="Naam" value={`${student.firstName} ${student.lastName}`} />
             <InfoRow label="E-mail" value={student.email} />
             {student.phone && <InfoRow label="Telefoon" value={student.phone} />}
-            <InfoRow label="Geboortedatum" value={student.dateOfBirth} />
+            <InfoRow label="Geboortedatum" value={formatBirthDate(student.dateOfBirth)} />
             {minor && (
               <div className="mt-2 flex flex-col gap-1 border-t border-slate-100/60 pt-2">
                 <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Voogd</p>

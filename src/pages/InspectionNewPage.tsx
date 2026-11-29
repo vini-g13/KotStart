@@ -10,6 +10,7 @@ import { isSupabaseConfigured } from '../lib/supabase'
 import { useLeaveWarning } from '../lib/useLeaveWarning'
 import type { InspectionMeterUnit, InspectionTemplateCategory, InspectionTemplateItem } from '../types'
 import StepIndicator from './wizard/StepIndicator'
+import { SkeletonDetail } from '../components/ui/Skeleton'
 
 type Condition = 'good' | 'moderate' | 'bad' | 'unusable'
 
@@ -45,11 +46,12 @@ function itemKey(categoryId: string, itemName: string) {
 }
 
 function readImage(event: ChangeEvent<HTMLInputElement>, onLoad: (url: string) => void) {
-  const file = event.target.files?.[0]
+  const files = Array.from(event.target.files ?? [])
   event.target.value = ''
-  if (!file) return
-  // Re-encodes to a downscaled JPEG: keeps uploads under the server limit and drops SVG/other types.
-  resizeImage(file).then(onLoad).catch(() => alert('Deze foto kon niet gelezen worden. Kies een JPG of PNG.'))
+  for (const file of files) {
+    // Re-encodes to a downscaled JPEG: keeps uploads under the server limit and drops SVG/other types.
+    resizeImage(file).then(onLoad).catch(() => alert('Deze foto kon niet gelezen worden. Kies een JPG of PNG.'))
+  }
 }
 
 export default function InspectionNewPage() {
@@ -195,7 +197,7 @@ export default function InspectionNewPage() {
   }
 
   if (categoriesLoading) {
-    return <div className="p-8 text-sm font-semibold text-slate-500">Plaatsbeschrijving laden...</div>
+    return <SkeletonDetail label="Plaatsbeschrijving laden" />
   }
 
   return (
@@ -271,6 +273,7 @@ export default function InspectionNewPage() {
                             type="number"
                             min={0}
                             inputMode="decimal"
+                            step="any"
                             aria-label={`Meterstand voor ${item.name}`}
                             value={state.meterValue ?? ''}
                             onChange={event => {
@@ -384,10 +387,10 @@ export default function InspectionNewPage() {
                         <input
                           type="file"
                           accept="image/*"
-                          capture="environment"
-                          aria-label="Overzichtsfoto toevoegen"
+                          multiple
+                          aria-label="Overzichtsfoto's toevoegen"
                           className="sr-only"
-                          onChange={event => readImage(event, url => setOverviewPhotoUrls(previous => [...previous, url]))}
+                          onChange={event => readImage(event, url => setOverviewPhotoUrls(previous => [...previous, url].slice(0, 8)))}
                         />
                       </label>
                     )}

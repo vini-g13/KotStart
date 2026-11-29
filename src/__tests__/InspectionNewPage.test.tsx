@@ -196,20 +196,21 @@ describe('InspectionNewPage', () => {
 
     await screen.findByRole('heading', { name: /Overzichtsfoto/ })
     const overviewPhotoInput = screen
-      .getAllByLabelText(/overzichtsfoto toevoegen/i)
+      .getAllByLabelText(/overzichtsfoto's toevoegen/i)
       .find(element => element.tagName === 'INPUT')
     if (!overviewPhotoInput) throw new Error('Overzichtsfoto input niet gevonden')
 
+    // Several photos can be picked at once.
     fireEvent.change(overviewPhotoInput, {
-      target: { files: [new File(['foto'], 'foto.png', { type: 'image/png' })] },
+      target: { files: [new File(['foto'], 'foto.png', { type: 'image/png' }), new File(['foto2'], 'foto2.png', { type: 'image/png' })] },
     })
-    await screen.findByAltText('Overzichtsfoto 1')
+    await screen.findByAltText('Overzichtsfoto 2')
 
     fireEvent.click(screen.getByRole('button', { name: /overzichtsfoto 1 verwijderen/i }))
 
     await waitFor(() => {
-      expect(screen.queryByAltText('Overzichtsfoto 1')).not.toBeInTheDocument()
-      expect(screen.getByText(/0\/8 foto's/)).toBeInTheDocument()
+      expect(screen.queryByAltText('Overzichtsfoto 2')).not.toBeInTheDocument()
+      expect(screen.getByText(/1\/8 foto's/)).toBeInTheDocument()
     })
   })
 
@@ -243,7 +244,7 @@ describe('InspectionNewPage', () => {
     await screen.findByRole('heading', { name: /Overzichtsfoto/ })
     for (let index = 0; index < 5; index += 1) {
       const overviewPhotoInput = screen
-        .getAllByLabelText(/overzichtsfoto toevoegen/i)
+        .getAllByLabelText(/overzichtsfoto's toevoegen/i)
         .find(element => element.tagName === 'INPUT')
       if (!overviewPhotoInput) throw new Error('Overzichtsfoto input niet gevonden')
 

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ClipboardList, Download } from 'lucide-react'
-import { getInspectionData } from '../lib/data'
-import { printInspectionDocument } from '../lib/pdfDocuments'
+import { getContractBundleData, getInspectionData } from '../lib/data'
+import { formatMeterValue, printInspectionDocument, type InspectionDocumentData } from '../lib/pdfDocuments'
 import { cn } from '../lib/cn'
 import type { Inspection, InspectionItem } from '../types'
+import { SkeletonDetail } from '../components/ui/Skeleton'
 
 type Condition = NonNullable<InspectionItem['condition']>
 
@@ -24,7 +25,7 @@ const CONDITION_COLOR: Record<Condition, string> = {
 
 function itemBadge(item: InspectionItem): { label: string; colorClass: string } {
   if (item.meterValue != null) {
-    return { label: `${item.meterValue} ${item.meterUnit ?? ''}`.trim(), colorClass: 'bg-blue-100 text-blue-700' }
+    return { label: `${formatMeterValue(item.meterValue)} ${item.meterUnit ?? ''}`.trim(), colorClass: 'bg-blue-100 text-blue-700' }
   }
 
   if (item.itemName === 'Sleutels') {
@@ -36,9 +37,10 @@ function itemBadge(item: InspectionItem): { label: string; colorClass: string } 
   return { label: CONDITION_LABEL[condition], colorClass: CONDITION_COLOR[condition] }
 }
 
-function printInspection(inspection: Inspection, items: InspectionItem[], title: string) {
+function printInspection(inspection: Inspection, items: InspectionItem[], title: string, parties?: InspectionDocumentData['parties']) {
   printInspectionDocument({
     title,
+    parties,
     type: inspection.type,
     createdAt: inspection.createdAt,
     overviewPhotoUrls: inspection.overviewPhotoUrls,
@@ -61,6 +63,7 @@ export default function InspectionDetailPage() {
   const [items, setItems] = useState<InspectionItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [parties, setParties] = useState<InspectionDocumentData['parties']>()
 
   useEffect(() => {
     let cancelled = false
@@ -74,6 +77,15 @@ export default function InspectionDetailPage() {
           if (data) {
             setInspection(data.inspection)
             setItems(data.items)
+            const bundle = await getContractBundleData(data.inspection.contractId).catch(() => null)
+            if (!cancelled && bundle) {
+              setParties({
+                property: bundle.property,
+                room: bundle.room,
+                landlord: bundle.landlord,
+                tenants: bundle.secondStudent ? [bundle.student, bundle.secondStudent] : [bundle.student],
+              })
+            }
           } else {
             setError('Inspectie niet gevonden')
           }
@@ -90,7 +102,7 @@ export default function InspectionDetailPage() {
   }, [id])
 
   if (loading) {
-    return <div className="p-8 text-sm font-semibold text-slate-500">Inspectie laden...</div>
+    return <SkeletonDetail label="Plaatsbeschrijving laden" />
   }
 
   if (error || !inspection) {
@@ -131,6 +143,11 @@ export default function InspectionDetailPage() {
                   <h1 className="text-xl font-bold text-slate-900">{typeLabel}</h1>
                 </div>
                 <p className="mt-1 text-sm text-slate-500">{dateLabel}</p>
+                {parties && (
+                  <p className="mt-1 text-sm text-slate-600">
+                    {parties.tenants.map(tenant => `${tenant.firstName} ${tenant.lastName}`).join(' en ')} · Kamer {parties.room.roomNumber}, {parties.property.name}
+                  </p>
+                )}
               </div>
             </div>
 
@@ -182,7 +199,7 @@ export default function InspectionDetailPage() {
 
           <button
             type="button"
-            onClick={() => printInspection(inspection, items, typeLabel)}
+            onClick={() => printInspection(inspection, items, typeLabel, parties)}
             className="btn-primary flex items-center justify-center gap-2 px-4 py-3 text-sm"
           >
             <Download size={16} />

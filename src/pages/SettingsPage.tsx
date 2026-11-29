@@ -8,6 +8,7 @@ import { Building2, Check, ChevronDown, ChevronRight, ChevronUp, Plus, Save, Tra
 import { cn } from '../lib/cn'
 import { useDialog } from '../lib/useDialog'
 import { formatAddress } from '../lib/residence'
+import { SkeletonCards, SkeletonRows } from '../components/ui/Skeleton'
 
 const ITEM_TYPE_LABEL: Record<InspectionItemType, string> = {
   condition: 'Conditie',
@@ -239,7 +240,7 @@ export default function SettingsPage() {
               </p>
 
               {propertiesLoading ? (
-                <p className="mt-4 text-sm font-semibold text-slate-500">Panden laden...</p>
+                <div className="mt-4"><SkeletonCards label="Panden laden" count={1} /></div>
               ) : (
                 <div className="mt-4 flex flex-col gap-2">
                   {properties.map(property => (
@@ -371,7 +372,7 @@ export default function SettingsPage() {
               </div>
 
               {loading ? (
-                <p className="mt-4 text-sm font-semibold text-slate-500">Categorieën laden...</p>
+                <div className="mt-4"><SkeletonRows label="Categorieën laden" count={4} /></div>
               ) : (
                 <div className="mt-4 flex flex-col gap-4">
                   {categories.map((category, categoryIndex) => (

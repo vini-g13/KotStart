@@ -10,8 +10,7 @@ import {
   createRoomData,
   deleteRoomData,
   getContracts,
-  getHealthIndex,
-  getLatestHealthIndex,
+  getRoomIndexation,
   getProperties,
   getRooms,
   getSchoolYears,
@@ -20,9 +19,10 @@ import {
   updatePropertyData,
   updateRoomData,
 } from '../lib/data'
-import { calculateIndexedRentPure } from '../lib/indexation'
 import { formatAddress } from '../lib/residence'
 import type { Contract, Property, Room, Student } from '../types'
+import { formatEuro } from '../lib/format'
+import { SkeletonCards } from '../components/ui/Skeleton'
 
 const ROOM_TYPE_LABEL: Record<Room['roomType'], string> = {
   studio: 'Studio',
@@ -430,44 +430,13 @@ export default function PropertiesPage() {
 
     let cancelled = false
     const propRooms = rooms.filter(r => r.propertyId === selectedPropertyId)
-    const targetYear = Number(roomSchoolYear.match(/^(\d{4})/)?.[1] ?? new Date().getFullYear())
 
     async function loadIndexation() {
       const data: typeof indexationData = {}
-      const years = new Set<number>()
-      for (const room of propRooms) {
-        if (room.baseRent && room.baseRentYear) years.add(room.baseRentYear)
-      }
-      years.add(targetYear)
-
-      const indexCache: Record<number, number | null> = {}
-      await Promise.all(
-        [...years].map(async y => {
-          indexCache[y] = await getHealthIndex(y, 8)
-        }),
-      )
-
-      if (!indexCache[targetYear]) {
-        const latest = await getLatestHealthIndex()
-        if (latest) indexCache[targetYear] = latest.value
-      }
-
-      for (const room of propRooms) {
-        const baseRent = room.baseRent ?? room.monthlyRent
-        const baseYear = room.baseRentYear ?? targetYear
-        const startIndex = indexCache[baseYear]
-        const currentIndex = indexCache[targetYear]
-        if (startIndex && currentIndex) {
-          data[room.id] = {
-            baseRent,
-            startIndex,
-            currentIndex,
-            indexedRent: calculateIndexedRentPure(baseRent, startIndex, currentIndex),
-            baseYear,
-            targetYear,
-          }
-        }
-      }
+      await Promise.all(propRooms.map(async room => {
+        const indexation = await getRoomIndexation(room, roomSchoolYear)
+        if (indexation) data[room.id] = indexation
+      }))
       if (!cancelled) setIndexationData(data)
     }
 
@@ -637,7 +606,7 @@ export default function PropertiesPage() {
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
-          {loading && <div className="text-sm font-semibold text-slate-500">Panden laden...</div>}
+          {loading && <SkeletonCards label="Panden laden" />}
           {error && <div className="mb-3 text-sm font-semibold text-red-600">{error}</div>}
 
           {!loading && !selectedProperty && (
@@ -847,7 +816,7 @@ export default function PropertiesPage() {
                       <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
                         <div className="relative rounded-xl bg-white/45 p-3">
                           <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Huurprijs</p>
-                          <p className="mt-1 text-sm font-bold text-slate-800">€ {indexationData[room.id]?.indexedRent ?? room.monthlyRent}/maand</p>
+                          <p className="mt-1 text-sm font-bold text-slate-800">{formatEuro(indexationData[room.id]?.indexedRent ?? room.monthlyRent)}/maand</p>
                           {selectedPropertyId && indexationStates[selectedPropertyId] && (
                             <div className="mt-1.5 flex items-center gap-1">
                               <Check size={12} className="text-emerald-600" />
@@ -866,17 +835,17 @@ export default function PropertiesPage() {
                                   {indexationData[room.id] && indexationData[room.id].baseYear !== indexationData[room.id].targetYear ? (
                                     <>
                                       <p className="font-bold text-slate-900">Indexatieberekening</p>
-                                      <p className="mt-1">Basishuur: €{indexationData[room.id].baseRent}</p>
+                                      <p className="mt-1">Basishuur: {formatEuro(indexationData[room.id].baseRent)}</p>
                                       <p>Index aug {indexationData[room.id].baseYear}: {indexationData[room.id].startIndex}</p>
                                       <p>Index aug {indexationData[room.id].targetYear}: {indexationData[room.id].currentIndex}</p>
                                       <p className="mt-1 font-bold text-emerald-700">
-                                        €{indexationData[room.id].baseRent} × ({indexationData[room.id].currentIndex} / {indexationData[room.id].startIndex}) = €{indexationData[room.id].indexedRent}
+                                        {formatEuro(indexationData[room.id].baseRent)} × ({indexationData[room.id].currentIndex.toLocaleString('nl-BE')} / {indexationData[room.id].startIndex.toLocaleString('nl-BE')}) = {formatEuro(indexationData[room.id].indexedRent)}
                                       </p>
                                     </>
                                   ) : (
                                     <>
                                       <p className="font-bold text-slate-900">Indexatie actief</p>
-                                      <p className="mt-1">Basishuur: €{room.baseRent ?? room.monthlyRent} ({room.baseRentYear ?? new Date().getFullYear()})</p>
+                                      <p className="mt-1">Basishuur: {formatEuro(room.baseRent ?? room.monthlyRent)} ({room.baseRentYear ?? new Date().getFullYear()})</p>
                                       <p className="mt-1 text-slate-500">De huurprijs wordt automatisch geïndexeerd bij contractverlenging.</p>
                                     </>
                                   )}
@@ -886,9 +855,9 @@ export default function PropertiesPage() {
                           )}
                         </div>
                         {[
-                          ['Vaste kosten', `€ ${room.fixedCosts}/maand`],
-                          ['Studentenbelasting', `€ ${room.studentTax}/maand`],
-                          ['Waarborg', `€ ${room.deposit}`],
+                          ['Vaste kosten', `${formatEuro(room.fixedCosts)}/maand`],
+                          ['Studentenbelasting', `${formatEuro(room.studentTax)}/maand`],
+                          ['Waarborg', formatEuro(room.deposit)],
                         ].map(([label, value]) => (
                           <div key={label} className="rounded-xl bg-white/45 p-3">
                             <p className="text-xs font-bold uppercase tracking-wider text-slate-400">{label}</p>

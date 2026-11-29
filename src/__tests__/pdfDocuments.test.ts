@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { generateContractHtml, generateInspectionHtml } from '../lib/pdfDocuments'
-import { CONTRACTS, PROPERTIES, ROOMS, STUDENTS } from '../lib/mockData'
+import { CONTRACTS, PROPERTIES, ROOMS, STUDENTS, MOCK_LANDLORD_PROFILE } from '../lib/mockData'
 
 const mockBundle = {
   contract: CONTRACTS[0],
@@ -164,6 +164,17 @@ describe('generateContractHtml', () => {
     expect(html.match(/class="sign-line"/g)).toHaveLength(3)
   })
 
+  it('vermeldt de wettelijke vertegenwoordiger bij de partijen en toont geboortedata als dd-mm-jjjj', () => {
+    const minor = STUDENTS.find(student => student.id === 's-demo-second-student')!
+    const html = generateContractHtml({ ...mockBundle, student: minor })
+    const [year, month, day] = minor.dateOfBirth.split('-')
+
+    expect(html).toContain('Minderjarig, vertegenwoordigd door:')
+    expect(html).toContain(`${minor.guardianName} (wettelijke vertegenwoordiger)`)
+    expect(html).toContain(`${day}-${month}-${year}`)
+    expect(html).not.toContain(minor.dateOfBirth)
+  })
+
   it('laat inspectietoestanden uit het contractdocument wanneer er items zijn', () => {
     const bundleWithInspection = {
       ...mockBundle,
@@ -319,7 +330,25 @@ describe('generateInspectionHtml', () => {
     })
 
     expect(html).toContain('Elektriciteitsmeter')
-    expect(html).toContain('1234 kWh')
+    expect(html).toContain('1.234 kWh')
+  })
+
+  it('identificeert het gehuurde goed en de partijen, met de voogd als ondertekenaar voor een minderjarige', () => {
+    const minor = STUDENTS.find(student => student.id === 's-demo-second-student')!
+    const html = generateInspectionHtml({
+      title: 'Startplaatsbeschrijving',
+      type: 'start',
+      overviewPhotoUrls: [],
+      items: [{ category: 'Algemeen', itemName: 'Watermeter', condition: null, keyCount: null, meterValue: 87.25, meterUnit: 'm³', photoUrl: null }],
+      parties: { property: mockBundle.property, room: mockBundle.room, landlord: MOCK_LANDLORD_PROFILE, tenants: [minor] },
+    })
+
+    expect(html).toContain(`kamer ${mockBundle.room.roomNumber}`)
+    expect(html).toContain(mockBundle.property.city)
+    expect(html).toContain(MOCK_LANDLORD_PROFILE.lastName)
+    expect(html).toContain(`vertegenwoordigd door ${minor.guardianName}`)
+    expect(html).toContain('Handtekening wettelijke vertegenwoordiger van')
+    expect(html).toContain('87,25 m³')
   })
 })
 

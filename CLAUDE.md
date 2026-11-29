@@ -110,7 +110,7 @@ Single point of contact between pages and persistence. Switches between mock dat
 - `getContractBundleData(contractId)` — returns `{ contract, room, student, secondStudent?, property, startInspection?, startInspectionItems?, endInspection?, endInspectionItems?, landlord }` or `null`
 - `getLandlordProfile()` — Supabase RPC `get_landlord_profile` when configured, else localStorage (falls back to `MOCK_LANDLORD_PROFILE`); `isLandlordProfileComplete(profile)` gates contract creation
 - `getInspectionCategories(propertyId)` / `getPropertyDelegation(propertyId)` / `getPropertyIndexation(propertyId)` — per-property settings, each with a Supabase-configured/mock fallback
-- `getHealthIndex(year, month)` / `getLatestHealthIndex()` / `calculateIndexedRent(...)` — rent indexation lookups against the `health_index` table (pure math lives in `src/lib/indexation.ts`)
+- `getHealthIndex(year, month)` / `getLatestHealthIndex()` / `getRoomIndexation(room, schoolYear)` — rent indexation lookups (the one place pages compute an indexed rent) against the `health_index` table (pure math lives in `src/lib/indexation.ts`)
 
 **Write functions** (no-ops when Supabase is not configured):
 - `createContractDraft(input)` — inserts student(s) + contract (status `draft`), uploads student photos; returns contract ID or `null` in demo mode

@@ -1,6 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { addSchoolYear, createContractRenewal, getAvailableRoomsForNewContract, getAvailableRoomsForRenewal, getContractBundleData, getContracts, getDashboardRowsData, getInspectionCategories, getSchoolYears, nextSchoolYear, saveInspectionCategories } from '../lib/data'
+import { addSchoolYear, createContractRenewal, getAvailableRoomsForNewContract, getAvailableRoomsForRenewal, getContractBundleData, getContracts, getDashboardRowsData, getInspectionCategories, getSchoolYears, isAlreadyRenewed, nextSchoolYear, saveInspectionCategories } from '../lib/data'
 import { DEFAULT_INSPECTION_CATEGORIES } from '../lib/mockData'
+
+describe('isAlreadyRenewed', () => {
+  const base = { roomId: 'r1', status: 'draft' as const, createdAt: '2026-01-01' }
+  const previous = { ...base, id: 'c1', schoolYear: '2026–2027', studentId: 's1', secondStudentId: 's2' }
+
+  it('ziet een bestaande verlenging van een van beide huurders', () => {
+    const renewal = { ...base, id: 'c2', schoolYear: '2027–2028', studentId: 's2' }
+    expect(isAlreadyRenewed([previous, renewal], previous, '2027–2028')).toBe(true)
+  })
+
+  it('laat verlengen toe als er voor dat schooljaar nog niets is', () => {
+    const other = { ...base, id: 'c3', schoolYear: '2027–2028', studentId: 's9' }
+    expect(isAlreadyRenewed([previous, other], previous, '2027–2028')).toBe(false)
+  })
+})
 
 describe('getContractBundleData', () => {
   it('lost de tweede student op wanneer secondStudentId gezet is', async () => {

@@ -9,6 +9,8 @@ dist
 coverage
 supabase
 !supabase/functions/_shared/validation.ts
+!supabase/functions/_shared/healthIndex.ts
+!supabase/functions/inspection-token-validate/index.ts
 docs
 mockups
 brand

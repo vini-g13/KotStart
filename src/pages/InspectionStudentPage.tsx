@@ -51,10 +51,11 @@ const FUNCTION_HEADERS = { 'Content-Type': 'application/json', apikey: anonKey, 
 
 // Re-encodes to a downscaled JPEG: keeps uploads under the server limit and drops SVG/other types.
 function readImage(event: ChangeEvent<HTMLInputElement>, onLoad: (url: string) => void) {
-  const file = event.target.files?.[0]
+  const files = Array.from(event.target.files ?? [])
   event.target.value = ''
-  if (!file) return
-  resizeImage(file).then(onLoad).catch(() => alert('Deze foto kon niet gelezen worden. Kies een JPG of PNG.'))
+  for (const file of files) {
+    resizeImage(file).then(onLoad).catch(() => alert('Deze foto kon niet gelezen worden. Kies een JPG of PNG.'))
+  }
 }
 
 export default function InspectionStudentPage() {
@@ -94,7 +95,8 @@ export default function InspectionStudentPage() {
           const body = await res.json().catch(() => null)
           const message = body?.error || 'Ongeldige link.'
           if (res.status === 410) {
-            if (!cancelled) setError('Deze link is verlopen.')
+            // 410 covers both "already submitted" and "expired"; the code tells them apart.
+            if (!cancelled) setError(body?.code === 'used' ? 'Deze plaatsbeschrijving is al ingediend. Je hoeft niets meer te doen.' : 'Deze link is verlopen.')
           } else if (res.status === 409) {
             if (!cancelled) setError('Deze inspectie is al ingevuld.')
           } else {
@@ -405,10 +407,10 @@ export default function InspectionStudentPage() {
                         <input
                           type="file"
                           accept="image/*"
-                          capture="environment"
-                          aria-label="Overzichtsfoto toevoegen"
+                          multiple
+                          aria-label="Overzichtsfoto's toevoegen"
                           className="sr-only"
-                          onChange={event => readImage(event, url => setOverviewPhotoUrls(prev => [...prev, url]))}
+                          onChange={event => readImage(event, url => setOverviewPhotoUrls(prev => [...prev, url].slice(0, 8)))}
                         />
                       </label>
                     )}

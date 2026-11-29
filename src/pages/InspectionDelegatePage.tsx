@@ -10,6 +10,7 @@ import {
   sendInspectionDelegationEmail,
 } from '../lib/data'
 import type { InspectionTemplateCategory, InspectionTemplateItem } from '../types'
+import { SkeletonDetail } from '../components/ui/Skeleton'
 
 interface MeterItemState {
   meterValue: number | null
@@ -29,7 +30,6 @@ export default function InspectionDelegatePage() {
   const [loading, setLoading] = useState(true)
   const [studentName, setStudentName] = useState('')
   const [studentEmail, setStudentEmail] = useState('')
-  const [propertyName, setPropertyName] = useState('')
   const [propertyId, setPropertyId] = useState('')
   const [roomNumber, setRoomNumber] = useState('')
   const [meterItems, setMeterItems] = useState<Array<{ category: InspectionTemplateCategory; item: InspectionTemplateItem }>>([])
@@ -75,7 +75,6 @@ export default function InspectionDelegatePage() {
 
         setStudentName(`${bundle.student.firstName} ${bundle.student.lastName}`)
         setStudentEmail(bundle.student.email)
-        setPropertyName(bundle.property.name)
         setPropertyId(bundle.property.id)
         setRoomNumber(bundle.room.roomNumber)
 
@@ -154,14 +153,7 @@ export default function InspectionDelegatePage() {
         const tokenUrl = `${window.location.origin}/inspection/student/${result.token}`
 
         try {
-          await sendInspectionDelegationEmail(
-            studentEmail,
-            studentName,
-            propertyName,
-            roomNumber,
-            tokenUrl,
-            result.expiresAt,
-          )
+          await sendInspectionDelegationEmail(studentEmail, result.token)
         } catch (emailErr) {
           // Email failure is non-blocking; token was already created
           console.error('E-mail versturen mislukt:', emailErr)
@@ -201,7 +193,7 @@ export default function InspectionDelegatePage() {
   }
 
   if (loading) {
-    return <div className="p-8 text-sm font-semibold text-slate-500">Laden...</div>
+    return <SkeletonDetail label="Laden" />
   }
 
   if (!contractId) {
@@ -366,6 +358,7 @@ export default function InspectionDelegatePage() {
                       type="number"
                       min={0}
                       inputMode="decimal"
+                      step="any"
                       aria-label={`Meterstand voor ${item.name}`}
                       value={state.meterValue ?? ''}
                       onChange={event => {

@@ -100,7 +100,7 @@ The production workflow `wf_0581d826-687` stopped on the spend limit after the U
 3. Safe areas in the app shell (F05).
 4. Focus rings, contrast and touch targets (F06-F08).
 5. send-contract-email recipient check (sec F4).
-6. sync-health-index has no auth (F7).
+6. sync-health-index runs monthly via pg_cron and requires the `x-sync-secret` header (migration 20261129100000; the secret must be set in Vault and in the function secrets).
 7. The dashboard items D1-D8.
 
 **Railway:** the CLI is logged in as Vini G, and the repo is linked to project KotStart / production / service "KotStart PWA".
@@ -169,7 +169,8 @@ Live: app (Railway), landing (Railway), migration `20261128130000_admin_stats.sq
     3. Change the sender in the Auth SMTP settings too.
     4. Send a test mail and check that the address shows `@kotstart.be`.
   - **Pricing:** KotStart is free for now (owner, 2026-11-28).
-  - **Demo data for new accounts:** each sign-up gets the pand "Demo" with student "Jan Jans" and one contract in the current school year (`20261128210000_demo_jan_jans.sql`, applied). Existing "Vincent Grobben" demo rows have been renamed.
+  - **Health index (fixed 2026-11-28):** the seeded August values were staging estimates (Aug 2024: 126.08 instead of the official 132.94), so indexed renewals came out about 5% too high. `20261128230000_fix_health_index_seed.sql` corrects 2024 and removes the 2018-2023 estimates. A room with a base year before 2024 gets no indexation until its official August value is added.
+  - **Demo data for new accounts:** each sign-up gets the pand "Demo" with student "Jan Jansen" and one contract in the current school year (`20261128210000_demo_jan_jans.sql`, applied). Existing "Vincent Grobben" demo rows have been renamed.
 
 ## 6. Deploy plan (Railway)
 

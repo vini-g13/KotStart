@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { createContractDraft, getAvailableRoomsForNewContract, getHealthIndex, getLatestHealthIndex, getProperties, getPropertyIndexation, getSchoolYears, pickSchoolYear } from '../lib/data'
-import { calculateIndexedRentPure } from '../lib/indexation'
+import { createContractDraft, getAvailableRoomsForNewContract, getProperties, getPropertyIndexation, getRoomIndexation, getSchoolYears, pickSchoolYear } from '../lib/data'
 import { isValidBelgianPostalCode } from '../lib/residence'
 import type { Room } from '../types'
 import Step1Room from './wizard/Step1Room'
@@ -14,6 +13,7 @@ import {
   isValidEmail,
   type StudentFormData,
 } from './wizard/types'
+import { SkeletonRows } from '../components/ui/Skeleton'
 
 const WIZARD_STEPS = ['Kamer', 'Student', 'Overzicht']
 
@@ -151,22 +151,8 @@ export default function ContractNewPage() {
       const enabled = await getPropertyIndexation(propertyId!)
       if (cancelled || !enabled) { setIndexedRent(null); return }
 
-      const baseRent = room!.baseRent ?? room!.monthlyRent
-      const baseYear = room!.baseRentYear ?? new Date().getFullYear()
-      const targetYear = Number(schoolYear!.match(/^(\d{4})/)?.[1] ?? new Date().getFullYear())
-
-      const startIndex = await getHealthIndex(baseYear, 8)
-      let currentIndex = await getHealthIndex(targetYear, 8)
-      if (!currentIndex) {
-        const latest = await getLatestHealthIndex()
-        if (latest) currentIndex = latest.value
-      }
-
-      if (!cancelled && startIndex && currentIndex && startIndex !== currentIndex) {
-        setIndexedRent(calculateIndexedRentPure(baseRent, startIndex, currentIndex))
-      } else if (!cancelled) {
-        setIndexedRent(null)
-      }
+      const indexation = await getRoomIndexation(room!, schoolYear!)
+      if (!cancelled) setIndexedRent(indexation?.indexedRent ?? null)
     }
 
     calcIndexed()
@@ -260,7 +246,7 @@ export default function ContractNewPage() {
 
         {currentStep === 1 && (
           loadingRooms ? (
-            <div className="p-4 text-sm font-semibold text-slate-500">Kamers laden...</div>
+            <SkeletonRows label="Kamers laden" count={4} />
           ) : propertyRooms.length === 0 ? (
             <div className="m-4 rounded-xl border border-yellow-200 bg-yellow-50 px-3 py-2 text-sm font-semibold text-yellow-800">
               Geen vrije kamers voor dit schooljaar in dit pand. Maak een nieuwe kamer aan bij Panden of kies een ander pand of schooljaar.

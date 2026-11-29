@@ -239,7 +239,7 @@ async function removeStorageRefs(values: Array<string | null | undefined>): Prom
 }
 
 function friendlyWriteError(error: { code?: string; message?: string }): Error {
-  if (error.code === '23505') return new Error('Deze student heeft al een contract voor deze kamer in dit schooljaar.')
+  if (error.code === '23505') return new Error('Deze student heeft al een contract in dit schooljaar.')
   return new Error(error.message || 'Opslaan mislukt. Probeer het opnieuw.')
 }
 
@@ -297,14 +297,6 @@ async function resolveStorageUrls(values: string[] | null | undefined): Promise<
 function asNumber(value: number | string | null): number {
   const parsed = Number(value ?? 0)
   return Number.isFinite(parsed) ? parsed : 0
-}
-
-function isMissingColumnError(error: unknown): boolean {
-  if (!error || typeof error !== 'object') return false
-  const maybeError = error as { code?: string; message?: string }
-  return maybeError.code === '42703' ||
-    maybeError.code === 'PGRST204' ||
-    Boolean(maybeError.message?.includes('column') && maybeError.message.includes('schema cache'))
 }
 
 function mapProperty(row: PropertyRow): Property {
@@ -1025,6 +1017,8 @@ export async function sendContractEmail(
   if (!isSupabaseConfigured) return
   // The mail body is built server-side; only the PDF travels along.
   if (!pdfBase64) throw new Error('De PDF kon niet gemaakt worden. Probeer het opnieuw.')
+  // The edge function rejects requests over MAX_EMAIL_REQUEST_BYTES (7.5 MB); fail clearly instead of hanging.
+  if (pdfBase64.length > 7_400_000) throw new Error("De PDF is te groot om te mailen. Verwijder grote foto's uit de plaatsbeschrijving en probeer opnieuw.")
   await invokeEmailFunction({
     kind: 'contract',
     contractId: contractId ?? await findContractIdByStudentEmail(to),
@@ -1063,20 +1057,6 @@ export async function createPropertyData(input: PropertyInput): Promise<Property
     .select()
     .single()
 
-  if (isMissingColumnError(error)) {
-    const { data: fallbackData, error: fallbackError } = await supabase
-      .from('properties')
-      .insert({
-        owner_id: userData.user.id,
-        name: input.name,
-      })
-      .select()
-      .single()
-
-    if (fallbackError) throw fallbackError
-    return mapProperty(fallbackData as PropertyRow)
-  }
-
   if (error) throw error
   return mapProperty(data as PropertyRow)
 }
@@ -1096,20 +1076,6 @@ export async function updatePropertyData(property: Property): Promise<Property> 
     .eq('id', property.id)
     .select()
     .single()
-
-  if (isMissingColumnError(error)) {
-    const { data: fallbackData, error: fallbackError } = await supabase
-      .from('properties')
-      .update({
-        name: property.name,
-      })
-      .eq('id', property.id)
-      .select()
-      .single()
-
-    if (fallbackError) throw fallbackError
-    return mapProperty(fallbackData as PropertyRow)
-  }
 
   if (error) throw error
   return mapProperty(data as PropertyRow)
@@ -1240,55 +1206,24 @@ export async function createContractDraft(input: CreateContractDraftInput): Prom
     await removeStorageRefs(studentsWithUploadedPhotos.map(student => student.photoUrl))
   }
 
-  if (isMissingColumnError(contractError)) {
-    const { data: fallbackContract, error: fallbackError } = await supabase
-      .from('contracts')
-      .insert({
-        room_id: input.roomId,
-        school_year: input.schoolYear,
-        student_id: primaryStudent.id,
-        second_student_id: students[1]?.id ?? null,
-        status: 'draft',
-      })
-      .select()
-      .single()
-
-    if (fallbackError) { await cleanUp(); throw friendlyWriteError(fallbackError) }
-    return (fallbackContract as ContractRow).id
-  }
-
   if (contractError) { await cleanUp(); throw friendlyWriteError(contractError) }
   return (insertedContract as ContractRow).id
 }
 
 const SIGNATURE_BUCKET = 'contract-signatures'
 
-/**
- * Marks the contract signed and stores both signatures (PNG data URLs) in Storage, so a reload before
- * sending keeps them. Returns persisted=false when they could only be kept in memory (demo mode, or the
- * 20261128120000 migration is not applied yet).
- */
+/** Marks the contract signed and stores the signatures (PNG data URLs) in Storage, so a reload before sending keeps them. */
 export async function signContract(
   contractId: string,
   signatures: { landlord: string; student: string; secondStudent?: string },
-): Promise<{ persisted: boolean }> {
-  if (!isSupabaseConfigured) return { persisted: false }
+): Promise<void> {
+  if (!isSupabaseConfigured) return
 
-  let landlordRef: string | null
-  let studentRef: string | null
-  let secondStudentRef: string | null
-  try {
-    ;[landlordRef, studentRef, secondStudentRef] = await Promise.all([
-      uploadDataUrl(SIGNATURE_BUCKET, contractId, signatures.landlord),
-      uploadDataUrl(SIGNATURE_BUCKET, contractId, signatures.student),
-      signatures.secondStudent ? uploadDataUrl(SIGNATURE_BUCKET, contractId, signatures.secondStudent) : Promise.resolve(null),
-    ])
-  } catch (err) {
-    // shortcut: tolerate a missing bucket until the migration is applied; drop this branch afterwards.
-    if (!/bucket not found/i.test(err instanceof Error ? err.message : String(err))) throw err
-    await updateContractStatus(contractId, 'signed')
-    return { persisted: false }
-  }
+  const [landlordRef, studentRef, secondStudentRef] = await Promise.all([
+    uploadDataUrl(SIGNATURE_BUCKET, contractId, signatures.landlord),
+    uploadDataUrl(SIGNATURE_BUCKET, contractId, signatures.student),
+    signatures.secondStudent ? uploadDataUrl(SIGNATURE_BUCKET, contractId, signatures.secondStudent) : Promise.resolve(null),
+  ])
 
   const { error } = await supabase
     .from('contracts')
@@ -1301,12 +1236,7 @@ export async function signContract(
     })
     .eq('id', contractId)
 
-  if (isMissingColumnError(error)) {
-    await updateContractStatus(contractId, 'signed')
-    return { persisted: false }
-  }
   if (error) throw error
-  return { persisted: true }
 }
 
 export async function updateContractStatus(contractId: string, status: Contract['status']): Promise<void> {
@@ -1321,16 +1251,6 @@ export async function updateContractStatus(contractId: string, status: Contract[
     .update(patch)
     .eq('id', contractId)
 
-  if (isMissingColumnError(error)) {
-    const { error: fallbackError } = await supabase
-      .from('contracts')
-      .update({ status })
-      .eq('id', contractId)
-
-    if (fallbackError) throw fallbackError
-    return
-  }
-
   if (error) throw error
 }
 
@@ -1343,6 +1263,12 @@ export interface CreateContractRenewalInput {
   studentTax: number
 }
 
+/** One contract per student per school year: renewing twice would book the student into two rooms. */
+export function isAlreadyRenewed(contracts: Contract[], previous: Contract, schoolYear: string): boolean {
+  const tenants = [previous.studentId, previous.secondStudentId].filter(Boolean)
+  return contracts.some(c => c.schoolYear === schoolYear && [c.studentId, c.secondStudentId].some(id => id && tenants.includes(id)))
+}
+
 export async function createContractRenewal(input: CreateContractRenewalInput): Promise<string | null> {
   if (!isSupabaseConfigured) return null
 
@@ -1351,21 +1277,10 @@ export async function createContractRenewal(input: CreateContractRenewalInput): 
   const previous = contracts.find(c => c.id === input.previousContractId)
   if (!previous) throw new Error('Vorig contract niet gevonden')
 
+  if (isAlreadyRenewed(contracts, previous, input.schoolYear)) throw new Error(`Dit contract is al verlengd voor ${input.schoolYear}. Open de verlenging via het dashboard.`)
+
   const room = rooms.find(r => r.id === input.roomId)
   if (!room) throw new Error('Kamer niet gevonden')
-
-  if (
-    room.monthlyRent !== input.monthlyRent ||
-    room.fixedCosts !== input.fixedCosts ||
-    room.studentTax !== input.studentTax
-  ) {
-    await updateRoomData({
-      ...room,
-      monthlyRent: input.monthlyRent,
-      fixedCosts: input.fixedCosts,
-      studentTax: input.studentTax,
-    })
-  }
 
   const { data, error } = await supabase
     .from('contracts')
@@ -1382,24 +1297,21 @@ export async function createContractRenewal(input: CreateContractRenewalInput): 
     .select()
     .single()
 
-  if (isMissingColumnError(error)) {
-    const { data: fallbackData, error: fallbackError } = await supabase
-      .from('contracts')
-      .insert({
-        room_id: input.roomId,
-        school_year: input.schoolYear,
-        student_id: previous.studentId,
-        second_student_id: previous.secondStudentId ?? null,
-        status: 'draft',
-      })
-      .select()
-      .single()
+  if (error) throw friendlyWriteError(error)
 
-    if (fallbackError) throw fallbackError
-    return (fallbackData as ContractRow).id
+  // Only after the contract exists: a failed renewal (room full, network) must not change the room's price.
+  if (
+    room.monthlyRent !== input.monthlyRent ||
+    room.fixedCosts !== input.fixedCosts ||
+    room.studentTax !== input.studentTax
+  ) {
+    await updateRoomData({
+      ...room,
+      monthlyRent: input.monthlyRent,
+      fixedCosts: input.fixedCosts,
+      studentTax: input.studentTax,
+    })
   }
-
-  if (error) throw error
   return (data as ContractRow).id
 }
 
@@ -1482,21 +1394,12 @@ export async function deleteContractBundleData(contractId: string): Promise<void
     .flatMap(inspection => inspection.overview_photo_urls ?? [])
 
   if (inspectionIds.length > 0) {
-    const { data: itemPhotos } = await supabase.from('inspection_items').select('photo_url').in('inspection_id', inspectionIds)
+    const { data: itemPhotos, error: itemPhotoError } = await supabase.from('inspection_items').select('photo_url').in('inspection_id', inspectionIds)
+    if (itemPhotoError) throw itemPhotoError
     photoRefs.push(...((itemPhotos as Array<{ photo_url: string | null }> | null) ?? []).map(item => item.photo_url))
-    const { error: itemError } = await supabase
-      .from('inspection_items')
-      .delete()
-      .in('inspection_id', inspectionIds)
-    if (itemError) throw itemError
   }
 
-  const { error: inspectionError } = await supabase
-    .from('inspections')
-    .delete()
-    .eq('contract_id', contractId)
-  if (inspectionError) throw inspectionError
-
+  // One statement: the database cascades to inspections, their items and the student links.
   const { error: contractError } = await supabase
     .from('contracts')
     .delete()
@@ -1674,7 +1577,6 @@ export function assertSafePhotoUrls(urls: unknown[]): void {
 
 export async function approveInspectionToken(
   tokenId: string,
-  _contractId: string, // the RPC takes the contract from the token row itself
   type: 'start' | 'end',
   landlordItems: Array<Record<string, unknown>>,
   studentItems: Array<Record<string, unknown>>,
@@ -1685,27 +1587,37 @@ export async function approveInspectionToken(
   const allItems = [...landlordItems, ...studentItems]
   assertSafePhotoUrls([...studentPhotoUrls, ...allItems.map(item => item.photoUrl).filter(url => url != null)])
 
-  // One transaction in the database: the token is only approved together with the inspection and its items.
-  const { error } = await supabase.rpc('approve_inspection_token', {
-    p_token_id: tokenId,
-    p_type: type,
-    p_items: allItems,
-    p_photo_urls: studentPhotoUrls,
-  })
-  if (error) throw new Error(error.message)
+  // Student photos arrive as base64 text: store them as files, so the inspection rows stay small.
+  const uploaded: string[] = []
+  async function store(folder: string, url: string) {
+    const ref = await uploadDataUrl('inspection-photos', folder, url)
+    if (ref && ref !== url) uploaded.push(ref)
+    return ref
+  }
+
+  try {
+    const photoUrls = await Promise.all(studentPhotoUrls.map(url => store('overview', url)))
+    const items = await Promise.all(allItems.map(async item =>
+      typeof item.photoUrl === 'string' ? { ...item, photoUrl: await store('items', item.photoUrl) } : item))
+
+    // One transaction in the database: the token is only approved together with the inspection and its items.
+    // The RPC also clears the student's copy on the token.
+    const { error } = await supabase.rpc('approve_inspection_token', {
+      p_token_id: tokenId,
+      p_type: type,
+      p_items: items,
+      p_photo_urls: photoUrls,
+    })
+    if (error) throw new Error(error.message)
+  } catch (err) {
+    await removeStorageRefs(uploaded)
+    throw err
+  }
 }
 
-export async function sendInspectionDelegationEmail(
-  studentEmail: string,
-  _studentName: string,
-  _propertyName: string,
-  _roomNumber: string,
-  tokenUrl: string,
-  _expiresAt?: string,
-): Promise<void> {
+/** Name, room, link and expiry come from the database via the token; the template lives in the edge function. */
+export async function sendInspectionDelegationEmail(studentEmail: string, token: string): Promise<void> {
   if (!isSupabaseConfigured) return
-  // Name, room, link and expiry come from the database via the token; the template lives in the function.
-  const token = new URL(tokenUrl).pathname.split('/').pop()
   await invokeEmailFunction({ kind: 'inspection_delegation', token, to: studentEmail })
 }
 
@@ -1719,11 +1631,16 @@ export async function rejectInspectionToken(tokenId: string): Promise<string | n
 
 // --- Health Index ---
 
+// Published index values never change, so one lookup per session is enough (Properties indexes every room).
+const healthIndexCache = new Map<string, number>()
+
 export async function getHealthIndex(year: number, month: number): Promise<number | null> {
   if (!isSupabaseConfigured) {
     const entry = MOCK_HEALTH_INDEX.find(h => h.year === year && h.month === month)
     return entry?.value ?? null
   }
+  const cached = healthIndexCache.get(`${year}-${month}`)
+  if (cached) return cached
 
   const { data, error } = await supabase
     .from('health_index')
@@ -1733,6 +1650,7 @@ export async function getHealthIndex(year: number, month: number): Promise<numbe
     .maybeSingle()
 
   if (error || !data) return null
+  healthIndexCache.set(`${year}-${month}`, Number(data.value))
   return Number(data.value)
 }
 
@@ -1754,19 +1672,34 @@ export async function getLatestHealthIndex(): Promise<{ year: number; value: num
   return { year: data.year, value: Number(data.value) }
 }
 
-export async function calculateIndexedRent(
-  baseRent: number,
-  baseYear: number,
-  targetYear: number,
-): Promise<number> {
-  const startIndex = await getHealthIndex(baseYear, 8) // augustus
-  let currentIndex = await getHealthIndex(targetYear, 8) // augustus
-  if (!currentIndex) {
-    const latest = await getLatestHealthIndex()
-    if (latest) currentIndex = latest.value
-  }
-  if (!startIndex || !currentIndex) return baseRent
-  return calculateIndexedRentPure(baseRent, startIndex, currentIndex)
+export interface RoomIndexation {
+  baseRent: number
+  baseYear: number
+  targetYear: number
+  startIndex: number
+  currentIndex: number
+  indexedRent: number
+}
+
+/**
+ * The room's base rent indexed from the August index of its base year to that of the school year's first year
+ * (the latest published August when that one is not out yet). Null when nothing changes: no base year,
+ * a school year not after the base year, or a missing index.
+ */
+export async function getRoomIndexation(
+  room: Pick<Room, 'baseRent' | 'baseRentYear' | 'monthlyRent'>,
+  schoolYear: string,
+): Promise<RoomIndexation | null> {
+  const baseYear = room.baseRentYear
+  const targetYear = Number(/^(\d{4})/.exec(schoolYear)?.[1])
+  if (!baseYear || !targetYear || targetYear <= baseYear) return null
+
+  const [startIndex, targetIndex] = await Promise.all([getHealthIndex(baseYear, 8), getHealthIndex(targetYear, 8)])
+  const currentIndex = targetIndex ?? (await getLatestHealthIndex())?.value
+  if (!startIndex || !currentIndex || startIndex === currentIndex) return null
+
+  const baseRent = room.baseRent ?? room.monthlyRent
+  return { baseRent, baseYear, targetYear, startIndex, currentIndex, indexedRent: calculateIndexedRentPure(baseRent, startIndex, currentIndex) }
 }
 
 // --- Property Indexation ---

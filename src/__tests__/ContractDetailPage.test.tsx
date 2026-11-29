@@ -122,6 +122,27 @@ describe('ContractDetailPage', () => {
     expect(vi.mocked(sendContractEmail).mock.calls).toHaveLength(sendsBefore)
   })
 
+  it('mailt het contract ook naar de voogd die voor een minderjarige huurder tekende', async () => {
+    const base = await getContractBundleData('c-demo-student')
+    vi.mocked(getContractBundleData).mockResolvedValueOnce({
+      ...base!,
+      contract: { ...base!.contract, status: 'signed' },
+      landlordSignatureDataUrl: 'data:image/png;base64,bGFuZGxvcmQ=',
+      studentSignatureDataUrl: 'data:image/png;base64,c3R1ZGVudA==',
+      secondStudentSignatureDataUrl: 'data:image/png;base64,dHdlZWRl',
+    })
+    renderPage('/contracts/c-demo-student')
+    const sendsBefore = vi.mocked(sendContractEmail).mock.calls.length
+
+    fireEvent.click(await screen.findByRole('button', { name: /^versturen$/i }))
+
+    expect(await screen.findByText(/Contract is verstuurd naar/)).toBeInTheDocument()
+    const sentTo = vi.mocked(sendContractEmail).mock.calls.slice(sendsBefore).map(call => call[0])
+    expect(sentTo).toContain(base!.secondStudent!.guardianEmail)
+    expect(sentTo).toContain(base!.secondStudent!.email)
+    expect(new Set(sentTo).size).toBe(sentTo.length)
+  })
+
   it('toont na opslaan als concept een status zonder dashboardknop', async () => {
     renderPage('/contracts/c1', { savedDraft: true })
 

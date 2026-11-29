@@ -19,7 +19,7 @@ serve(async (req) => {
 
     const { data: tokenRow, error: tokenError } = await supabase
       .from('inspection_tokens')
-      .select('*, contracts!inner(student_id, room_id), properties!inner(name), rooms:contracts!inner(rooms!inner(room_number))')
+      .select('status, expires_at, owner_id, property_id, contracts!inner(student_id, room_id), properties!inner(name)')
       .eq('token', token)
       .maybeSingle()
 
@@ -36,25 +36,14 @@ serve(async (req) => {
       return jsonResponse(req, { error: 'Deze link is verlopen. Neem contact op met je verhuurder.', code: 'expired' }, 410)
     }
 
-    const { data: student } = await supabase
-      .from('students')
-      .select('first_name')
-      .eq('id', tokenRow.contracts.student_id)
-      .single()
+    const [{ data: student }, { data: room }, { data: templateData }] = await Promise.all([
+      supabase.from('students').select('first_name').eq('id', tokenRow.contracts.student_id).single(),
+      supabase.from('rooms').select('room_number').eq('id', tokenRow.contracts.room_id).single(),
+      supabase.from('inspection_templates').select('categories')
+        .eq('owner_id', tokenRow.owner_id).eq('property_id', tokenRow.property_id).maybeSingle(),
+    ])
 
-    const { data: room } = await supabase
-      .from('rooms')
-      .select('room_number')
-      .eq('id', tokenRow.contracts.room_id)
-      .single()
-
-    const { data: templateData } = await supabase
-      .from('inspection_templates')
-      .select('categories')
-      .eq('owner_id', tokenRow.owner_id)
-      .eq('property_id', tokenRow.property_id)
-      .maybeSingle()
-
+    // Must match DEFAULT_INSPECTION_CATEGORIES in src/lib/mockData.ts (guarded by inspectionTemplateSync.test.ts).
     const defaultCategories = [
       { id: 'kitchen', label: 'Keuken', items: [
         { name: 'Aanrecht', type: 'condition' }, { name: 'Gootsteen & kraan', type: 'condition' },
@@ -84,6 +73,7 @@ serve(async (req) => {
         { name: 'Elektriciteitsmeter', type: 'meter', unit: 'kWh' },
         { name: 'Gasmeter', type: 'meter', unit: 'm³' },
         { name: 'Watermeter', type: 'meter', unit: 'm³' },
+        { name: 'Rookmelder', type: 'condition' },
         { name: 'Sleutels', type: 'count' },
       ]},
     ]

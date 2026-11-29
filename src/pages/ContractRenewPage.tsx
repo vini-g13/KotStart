@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, ChevronDown, Info, Loader2, Send } from 'lucide-react'
 import StepIndicator from './wizard/StepIndicator'
-import { createContractRenewal, getAvailableRoomsForRenewal, getContractBundleData, getHealthIndex, getLatestHealthIndex, getPropertyIndexation, nextSchoolYear, updateStudentData } from '../lib/data'
-import { calculateIndexedRentPure } from '../lib/indexation'
+import { createContractRenewal, getAvailableRoomsForRenewal, getContractBundleData, getPropertyIndexation, getRoomIndexation, nextSchoolYear, updateStudentData } from '../lib/data'
 import { cn } from '../lib/cn'
 import { isValidEmail } from './wizard/types'
 import type { Contract, Property, Room, Student } from '../types'
+import { formatEuro } from '../lib/format'
+import { SkeletonDetail } from '../components/ui/Skeleton'
 
 interface RenewForm {
   roomId: string
@@ -90,21 +91,10 @@ export default function ContractRenewPage() {
           setIndexationEnabled(indexEnabled)
 
           if (indexEnabled && defaultRoom) {
-            const baseRent = defaultRoom.baseRent ?? defaultRoom.monthlyRent
-            const baseYear = defaultRoom.baseRentYear ?? 2024
-            const targetYear = Number(upcomingSchoolYear.match(/^(\d{4})/)?.[1] ?? 2026)
-
-            const startIndex = await getHealthIndex(baseYear, 8)
-            let currentIndex = await getHealthIndex(targetYear, 8)
-            if (!currentIndex) {
-              const latest = await getLatestHealthIndex()
-              if (latest) currentIndex = latest.value
-            }
-
-            if (startIndex && currentIndex && !cancelled) {
-              const indexedRent = calculateIndexedRentPure(baseRent, startIndex, currentIndex)
-              setIndexationInfo({ baseRent, startIndex, currentIndex, indexedRent })
-              setForm(prev => ({ ...prev, monthlyRent: String(indexedRent) }))
+            const indexation = await getRoomIndexation(defaultRoom, upcomingSchoolYear)
+            if (indexation && !cancelled) {
+              setIndexationInfo(indexation)
+              setForm(prev => ({ ...prev, monthlyRent: String(indexation.indexedRent) }))
             }
           }
         }
@@ -122,7 +112,7 @@ export default function ContractRenewPage() {
   }, [id])
 
   if (loading) {
-    return <div className="p-8 text-sm font-semibold text-slate-500">Contract laden...</div>
+    return <SkeletonDetail label="Contract laden" />
   }
 
   if (error) {
@@ -151,22 +141,9 @@ export default function ContractRenewPage() {
     })
 
     if (indexationEnabled) {
-      const baseRent = selected.baseRent ?? selected.monthlyRent
-      const baseYear = selected.baseRentYear ?? 2024
-      const targetYear = Number(upcomingSchoolYear.match(/^(\d{4})/)?.[1] ?? 2026)
-      const startIndex = await getHealthIndex(baseYear, 8)
-      let currentIndex = await getHealthIndex(targetYear, 8)
-      if (!currentIndex) {
-        const latest = await getLatestHealthIndex()
-        if (latest) currentIndex = latest.value
-      }
-      if (startIndex && currentIndex) {
-        const indexedRent = calculateIndexedRentPure(baseRent, startIndex, currentIndex)
-        setIndexationInfo({ baseRent, startIndex, currentIndex, indexedRent })
-        setForm(prev => ({ ...prev, monthlyRent: String(indexedRent) }))
-      } else {
-        setIndexationInfo(null)
-      }
+      const indexation = await getRoomIndexation(selected, upcomingSchoolYear)
+      setIndexationInfo(indexation)
+      if (indexation) setForm(prev => ({ ...prev, monthlyRent: String(indexation.indexedRent) }))
     }
   }
 
@@ -333,7 +310,7 @@ export default function ContractRenewPage() {
                 {indexationInfo && showIndexInfo && (
                   <div className="rounded-xl border border-blue-100 bg-blue-50/50 p-3 text-xs text-slate-700">
                     <p className="font-semibold">
-                      €{indexationInfo.baseRent} × ({indexationInfo.currentIndex} / {indexationInfo.startIndex}) = €{indexationInfo.indexedRent}
+                      {formatEuro(indexationInfo.baseRent)} × ({indexationInfo.currentIndex.toLocaleString('nl-BE')} / {indexationInfo.startIndex.toLocaleString('nl-BE')}) = {formatEuro(indexationInfo.indexedRent)}
                     </p>
                     <p className="mt-1 text-slate-500">
                       Aanvangsindex: aug {indexationInfo.startIndex} • Huidige index: aug {indexationInfo.currentIndex}
@@ -394,9 +371,9 @@ export default function ContractRenewPage() {
                 ['Pand', property.name],
                 ['Kamer', selectedRoom?.roomNumber ?? room.roomNumber],
                 ['Schooljaar', upcomingSchoolYear],
-                ['Huurprijs', `€ ${form.monthlyRent}/maand`],
-                ['Vaste kosten', `€ ${form.fixedCosts}/maand`],
-                ['Studentenbelasting', `€ ${form.studentTax}/maand`],
+                ['Huurprijs', `${formatEuro(Number(form.monthlyRent))}/maand`],
+                ['Vaste kosten', `${formatEuro(Number(form.fixedCosts))}/maand`],
+                ['Studentenbelasting', `${formatEuro(Number(form.studentTax))}/maand`],
               ]}
             />
           </div>

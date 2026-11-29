@@ -4,6 +4,7 @@ import { ClipboardCheck } from 'lucide-react'
 import { getInspectionTokenForContract, getContractBundleData, approveInspectionToken, rejectInspectionToken } from '../lib/data'
 import { cn } from '../lib/cn'
 import type { InspectionToken } from '../types'
+import { SkeletonDetail } from '../components/ui/Skeleton'
 
 interface StudentItem {
   category: string
@@ -102,7 +103,6 @@ export default function InspectionReviewPage() {
     try {
       await approveInspectionToken(
         token.id,
-        contractId,
         'start',
         (token.landlordItems as Array<Record<string, unknown>>) ?? [],
         (token.studentItems as Array<Record<string, unknown>>) ?? [],
@@ -128,7 +128,7 @@ export default function InspectionReviewPage() {
   }
 
   if (loading) {
-    return <div className="p-8 text-sm font-semibold text-slate-500">Inspectie laden...</div>
+    return <SkeletonDetail label="Plaatsbeschrijving laden" />
   }
 
   if (error || !token) {

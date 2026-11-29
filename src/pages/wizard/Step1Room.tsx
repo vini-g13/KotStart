@@ -1,6 +1,7 @@
 import { Home, Users } from 'lucide-react'
 import { cn } from '../../lib/cn'
 import type { Room } from '../../types'
+import { formatEuro } from '../../lib/format'
 
 const ROOM_TYPE_LABEL: Record<Room['roomType'], string> = {
   studio: 'Studio',
@@ -53,7 +54,7 @@ export default function Step1Room({ rooms, selectedRoomId, onSelect }: Step1Room
                 </div>
               </div>
               <div className="shrink-0 text-right">
-                <p className="text-sm font-bold text-slate-900">€ {room.monthlyRent}</p>
+                <p className="text-sm font-bold text-slate-900">{formatEuro(room.monthlyRent)}</p>
                 <p className="text-xs text-slate-400">/maand</p>
               </div>
             </div>
@@ -76,10 +77,10 @@ export default function Step1Room({ rooms, selectedRoomId, onSelect }: Step1Room
           <div className="grid grid-cols-2 gap-2">
             {[
               ['Type', ROOM_TYPE_LABEL[selectedRoom.roomType]],
-              ['Huurprijs', `€ ${selectedRoom.monthlyRent}/maand`],
-              ['Studentenbelasting', `€ ${selectedRoom.studentTax}/maand`],
-              ['Vaste kosten', `€ ${selectedRoom.fixedCosts}/maand`],
-              ['Waarborg', `€ ${selectedRoom.deposit}`],
+              ['Huurprijs', `${formatEuro(selectedRoom.monthlyRent)}/maand`],
+              ['Studentenbelasting', `${formatEuro(selectedRoom.studentTax)}/maand`],
+              ['Vaste kosten', `${formatEuro(selectedRoom.fixedCosts)}/maand`],
+              ['Waarborg', formatEuro(selectedRoom.deposit)],
             ].map(([label, value]) => (
               <div key={label}>
                 <p className="text-xs font-semibold text-slate-400">{label}</p>

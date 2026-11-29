@@ -1,4 +1,4 @@
--- New accounts get a clearly fake example: pand "Demo", student "Jan Jans", in the current school year.
+-- New accounts get a clearly fake example: pand "Demo", student "Jan Jansen", in the current school year.
 -- Also renames the earlier demo rows (Vincent Grobben / KotStart Demo Pand) in existing accounts.
 
 create or replace function public.create_default_property_for_user()
@@ -33,7 +33,7 @@ begin
     residence_street, residence_number, residence_postal_code, residence_city
   )
   values (
-    new.id, 'Jan', 'Jans', 'jan.jans@example.com', '0470 00 00 00', '2005-01-01',
+    new.id, 'Jan', 'Jansen', 'jan.jansen@example.com', '0470 00 00 00', '2005-01-01',
     'Hogeschool Gent (HoGent)', 'Bedrijfsmanagement', 'DEMO-001',
     'Voorbeeldstraat', '1', '9000', 'Gent'
   )
@@ -51,8 +51,8 @@ end;
 $$;
 
 update public.students
-set first_name = 'Jan', last_name = 'Jans', email = 'jan.jans@example.com',
+set first_name = 'Jan', last_name = 'Jansen', email = 'jan.jansen@example.com',
     residence_street = 'Voorbeeldstraat'
-where email = 'vincent.grobben@example.com' and student_number = 'DEMO-001';
+where email in ('vincent.grobben@example.com', 'jan.jans@example.com') and student_number = 'DEMO-001';
 
 update public.properties set name = 'Demo' where name = 'KotStart Demo Pand';

@@ -1,6 +1,6 @@
 import type { Inspection, InspectionItem, InspectionMeterUnit, LandlordProfile, Property, Room, Student, Contract } from '../types'
 import { formatAddress, formatResidence } from './residence'
-import { formatEuroCents } from './format'
+import { formatBirthDate, formatEuroCents } from './format'
 import { isMinor } from '../pages/wizard/types'
 
 export interface ContractBundle {
@@ -34,6 +34,8 @@ export interface InspectionDocumentData {
   createdAt?: string
   overviewPhotoUrls: string[]
   items: InspectionDocumentItem[]
+  /** Identifies the goods and the parties; a plaatsbeschrijving without them proves nothing. */
+  parties?: { property: Property; room: Room; landlord?: LandlordProfile; tenants: Student[] }
 }
 
 const CONDITION_LABEL: Record<string, string> = {
@@ -51,7 +53,7 @@ function inspectionValueLabel(
   meterUnit?: string | null,
 ): string {
   if (meterValue != null) {
-    return `${meterValue} ${meterUnit ?? ''}`.trim()
+    return `${formatMeterValue(meterValue)} ${meterUnit ?? ''}`.trim()
   }
 
   if (itemName === 'Sleutels') {
@@ -96,6 +98,11 @@ function formatIban(landlord: LandlordProfile): string {
   return `${landlord.ibanCountry}${rest}`
 }
 
+/** Belgian notation: 12.345,6 */
+export function formatMeterValue(value: number): string {
+  return value.toLocaleString('nl-BE', { maximumFractionDigits: 3 })
+}
+
 function escapeHtml(value: string) {
   return value
     .replace(/&/g, '&amp;')
@@ -108,13 +115,16 @@ function escapeHtml(value: string) {
 function renderHuurderInfoBlock(person: Student, heading?: string): string {
   return `${heading ? `<p style="margin-top:8px;"><strong>${escapeHtml(heading)}</strong></p>` : ''}
 <div class="field-row"><span class="field-label">Naam en voornamen:</span><span>${escapeHtml(person.lastName)}, ${escapeHtml(person.firstName)}</span></div>
-<div class="field-row"><span class="field-label">Geboortedatum:</span><span>${escapeHtml(person.dateOfBirth)}</span></div>
+<div class="field-row"><span class="field-label">Geboortedatum:</span><span>${escapeHtml(formatBirthDate(person.dateOfBirth))}</span></div>
 ${person.institution ? `<div class="field-row"><span class="field-label">Onderwijsinstelling:</span><span>${escapeHtml(person.institution)}</span></div>` : ''}
 ${person.faculty ? `<div class="field-row"><span class="field-label">Faculteit:</span><span>${escapeHtml(person.faculty)}</span></div>` : ''}
 ${person.studentNumber ? `<div class="field-row"><span class="field-label">Studentennummer:</span><span>${escapeHtml(person.studentNumber)}</span></div>` : ''}
 ${formatResidence(person) ? `<div class="field-row"><span class="field-label">Hoofdverblijf:</span><span>${escapeHtml(formatResidence(person))}</span></div>` : ''}
 <div class="field-row"><span class="field-label">Telefoon / gsm:</span><span>${escapeHtml(person.phone)}</span></div>
-<div class="field-row"><span class="field-label">E-mailadres:</span><span>${escapeHtml(person.email)}</span></div>`
+<div class="field-row"><span class="field-label">E-mailadres:</span><span>${escapeHtml(person.email)}</span></div>
+${person.guardianName && isMinor(person.dateOfBirth) ? `<div class="field-row"><span class="field-label">Minderjarig, vertegenwoordigd door:</span><span>${escapeHtml(person.guardianName)} (wettelijke vertegenwoordiger)</span></div>
+${person.guardianEmail ? `<div class="field-row"><span class="field-label">E-mailadres vertegenwoordiger:</span><span>${escapeHtml(person.guardianEmail)}</span></div>` : ''}
+${person.guardianPhone ? `<div class="field-row"><span class="field-label">Telefoon vertegenwoordiger:</span><span>${escapeHtml(person.guardianPhone)}</span></div>` : ''}` : ''}`
 }
 
 function schoolYearStartDate(schoolYear: string): string {
@@ -196,6 +206,8 @@ export function generateContractHtml(bundle: ContractBundle, options?: { isConce
        up as rainbow (blue/green/pink/purple) fringing behind every glyph once
        rasterised into the PDF. Grayscale AA blends glyphs with black/white only. */
     * { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
+    /* html2pdf renders a clone of the app page; without this the app's gradient shows through the contract. */
+    html, body { background: #fff !important; }
     body { margin: 0; padding: 0; font-family: Arial, sans-serif; font-size: 10pt; color: #000; line-height: 1.5; }
     h1 { font-size: 15pt; text-align: center; margin: 0 0 4px; page-break-inside: avoid; break-inside: avoid; }
     h2 { font-size: 11pt; text-align: center; margin: 0 0 6px; page-break-inside: avoid; break-inside: avoid; }
@@ -467,7 +479,9 @@ export async function generateContractPdfBase64(bundle: ContractBundle, options?
         // pixel count (and therefore the PNG/attachment size).
         image: { type: 'png' },
         html2canvas: { scale: 1, useCORS: true, backgroundColor: '#ffffff', windowWidth: 794 },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        // compress: deflates the page PNGs; without it jsPDF stores raw RGBA pixels (~9x larger, over the mail limit).
+        // (`compress` works at runtime but is missing from html2pdf.js's .d.ts)
+        ...({ jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait', compress: true } } as Record<string, unknown>),
         // Respect the document's page-break-inside CSS so html2pdf doesn't slice
         // a field row, article, or sign block in half across a page boundary.
         // (`pagebreak` is supported at runtime but missing from html2pdf.js's .d.ts)
@@ -496,7 +510,28 @@ export async function generateContractPdfBase64(bundle: ContractBundle, options?
   }
 }
 
-export function generateInspectionHtml({ title, type, createdAt, overviewPhotoUrls, items }: InspectionDocumentData): string {
+export function generateInspectionHtml({ title, type, createdAt, overviewPhotoUrls, items, parties }: InspectionDocumentData): string {
+  const row = (label: string, value: string) =>
+    `<div style="display:flex;gap:8px;margin:2px 0;"><span style="min-width:150px;color:#333;">${escapeHtml(label)}</span><span>${escapeHtml(value)}</span></div>`
+  const partiesBlock = parties
+    ? `<section style="border:1px solid #000;padding:10px 14px;margin:12px 0 18px;">
+        ${row('Gehuurd goed:', `${formatAddress(parties.property)}, kamer ${parties.room.roomNumber} (${parties.property.name})`)}
+        ${parties.landlord ? row('Verhuurder:', `${parties.landlord.firstName} ${parties.landlord.lastName}`.trim()) : ''}
+        ${parties.tenants
+          .map((tenant, index) => {
+            const signatory = signatoryFor(tenant)
+            const label = parties.tenants.length > 1 ? `Huurder ${index + 1}:` : 'Huurder:'
+            return row(label, `${tenant.firstName} ${tenant.lastName}`) +
+              (signatory.isGuardian ? row('', `minderjarig, vertegenwoordigd door ${signatory.name}`) : '')
+          })
+          .join('')}
+      </section>`
+    : ''
+  const signatureLines = [
+    'Handtekening verhuurder',
+    ...(parties?.tenants.length ? parties.tenants.map(tenant => `${signatoryFor(tenant).title} (${signatoryFor(tenant).name})`) : ['Handtekening huurder']),
+  ]
+
   const grouped = items.reduce<Record<string, InspectionDocumentItem[]>>((acc, item) => {
     acc[item.category] = [...(acc[item.category] ?? []), item]
     return acc
@@ -513,7 +548,8 @@ export function generateInspectionHtml({ title, type, createdAt, overviewPhotoUr
   const body = `
     <main style="font-family:Arial,sans-serif;font-size:10pt;color:#000;margin:2cm;">
       <h1 style="font-size:15pt;">${escapeHtml(title)}</h1>
-      <p style="color:#444;">${type === 'start' ? 'Startplaatsbeschrijving' : 'Eindplaatsbeschrijving'} — ${new Date(createdAt ?? Date.now()).toLocaleDateString('nl-BE')}</p>
+      <p style="color:#444;">${type === 'start' ? 'Opgemaakt bij het begin van de huur' : 'Opgemaakt bij het einde van de huur'}, op ${new Date(createdAt ?? Date.now()).toLocaleDateString('nl-BE')}</p>
+      ${partiesBlock}
 
       ${overviewGallery}
 
@@ -538,13 +574,12 @@ export function generateInspectionHtml({ title, type, createdAt, overviewPhotoUr
         )
         .join('')}
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:40px;">
-        <div style="border-top:1px solid #000;padding-top:8px;font-size:9pt;">Handtekening verhuurder</div>
-        <div style="border-top:1px solid #000;padding-top:8px;font-size:9pt;">Handtekening huurder</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:40px;page-break-inside:avoid;">
+        ${signatureLines.map(label => `<div style="border-top:1px solid #000;padding-top:8px;margin-top:40px;font-size:9pt;">${escapeHtml(label)}</div>`).join('')}
       </div>
     </main>`
 
-  return `<!doctype html><html lang="nl"><head><meta charset="utf-8"/><title>${escapeHtml(title)}</title><style>@media print{@page{size:A4;margin:2cm;}button{display:none;}}</style></head><body>${body}</body></html>`
+  return `<!doctype html><html lang="nl"><head><meta charset="utf-8"/><title>${escapeHtml(title)}</title><style>html,body{background:#fff;}@media print{@page{size:A4;margin:2cm;}main{margin:0 !important;}button{display:none;}}</style></head><body>${body}</body></html>`
 }
 
 export function printInspectionDocument(data: InspectionDocumentData) {

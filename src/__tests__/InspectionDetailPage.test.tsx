@@ -50,7 +50,7 @@ describe('InspectionDetailPage', () => {
     renderPage()
 
     expect(await screen.findByText('Elektriciteitsmeter')).toBeInTheDocument()
-    expect(screen.getByText('1234 kWh')).toBeInTheDocument()
+    expect(screen.getByText('1.234 kWh')).toBeInTheDocument()
   })
 
   it('bevat onderaan een PDF opmaken-knop', async () => {

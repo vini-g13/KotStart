@@ -8,6 +8,7 @@ import { PROPERTIES } from '../lib/mockData'
 import { isSupabaseConfigured } from '../lib/supabase'
 import { currentSchoolYear, getDashboardRowsData, getLandlordProfile, getProperties, getPropertyDelegation, getSchoolYears, isLandlordProfileComplete, pickSchoolYear } from '../lib/data'
 import type { Property, StudentDashboardRow } from '../types'
+import { SkeletonRows } from '../components/ui/Skeleton'
 
 type SortKey = 'student' | 'room'
 type SortDir = 'asc' | 'desc'
@@ -213,7 +214,7 @@ export default function DashboardPage() {
 
         <div className="flex-1 overflow-y-auto">
           {loading ? (
-            <div className="p-6 text-sm font-semibold text-slate-500">Studenten laden...</div>
+            <SkeletonRows label="Studenten laden" />
           ) : error ? (
             <div className="p-6 text-sm font-semibold text-red-600">{error}</div>
           ) : propertiesLoaded && properties.length === 0 ? (
