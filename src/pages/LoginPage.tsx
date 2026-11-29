@@ -93,12 +93,14 @@ export default function LoginPage() {
       {/* Every control sits low, in thumb reach. */}
       <div className="flex-1" />
 
-      <section className="glass rounded-3xl p-5 sm:p-6">
-          <div className="mb-3 flex items-center gap-1.5">
-            <img src="/favicon.svg" alt="" width={20} height={20} className="h-5 w-5" />
-            <span className="text-sm font-bold tracking-tight text-slate-700">KotStart</span>
+      {/* Buttons float on the artwork; a form gets the frosted card so its labels stay readable. */}
+      <section className={showForm || success ? 'glass rounded-3xl p-5 sm:p-6' : ''}>
+          <div className={`flex items-center justify-center gap-2 ${showForm || success ? 'mb-5' : 'mb-8'}`}>
+            <img src="/favicon.svg" alt="" width={30} height={30} className="h-[30px] w-[30px]" />
+            <span className="text-[28px] font-bold tracking-tight text-slate-900">KotStart</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">{heading}</h1>
+          {/* Just the logo and buttons; a heading only once there is a form to explain. */}
+          <h1 className={showForm || success ? 'mb-1 text-xl font-bold tracking-tight text-slate-900' : 'sr-only'}>{heading}</h1>
 
           {success ? (
             <div className="mt-5 flex flex-col gap-4">
@@ -117,7 +119,7 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={handleGoogle}
-                  className="relative mt-5 flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white text-[15px] font-semibold text-slate-900 shadow-sm transition hover:border-slate-300 hover:shadow active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className={`${PILL_CLASS} bg-white text-slate-900 shadow-[0_6px_20px_-8px_rgba(15,23,42,0.35)] hover:shadow-[0_8px_24px_-8px_rgba(15,23,42,0.45)]`}
                 >
                   <GoogleMark />
                   Verder met Google
@@ -128,7 +130,7 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setEmailOpen(true)}
-                  className="relative mt-3 flex min-h-12 w-full items-center justify-center gap-3 rounded-xl bg-white/50 text-[15px] font-semibold text-slate-800 ring-1 ring-inset ring-slate-300/70 transition hover:bg-white/80 active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className={`${PILL_CLASS} mt-3 bg-slate-900/[0.06] text-slate-800 ring-1 ring-inset ring-slate-900/10 backdrop-blur hover:bg-slate-900/10`}
                 >
                   <Mail size={18} aria-hidden="true" />
                   Verder met e-mail
@@ -137,7 +139,7 @@ export default function LoginPage() {
               )}
 
               {showForm && (
-              <form onSubmit={handleSubmit} className={`flex flex-col gap-4 ${showGoogle ? 'mt-5 border-t border-slate-300/60 pt-5' : 'mt-5'}`}>
+              <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-4">
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="email" className="text-sm font-semibold text-slate-700">
                     E-mail
@@ -200,7 +202,7 @@ export default function LoginPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="relative mt-1 min-h-12 rounded-xl bg-gradient-to-b from-accent to-accent-dark text-sm font-bold text-white shadow-[0_6px_20px_-6px_rgba(79,70,229,0.6)] transition hover:brightness-110 active:scale-[0.99] disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="relative mt-1 min-h-[3.25rem] rounded-full bg-gradient-to-b from-accent to-accent-dark text-sm font-bold text-white shadow-[0_6px_20px_-6px_rgba(79,70,229,0.6)] transition hover:brightness-110 active:scale-[0.99] disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   {submitting ? 'Even geduld...' : mode === 'forgot' ? 'Verstuur reset-link' : mode === 'login' ? 'Inloggen' : 'Registreren'}
                 </button>
@@ -249,13 +251,15 @@ export default function LoginPage() {
 const LAST_AUTH_KEY = 'kotstart_last_auth'
 // Hidden until the Google provider is configured in Supabase, so customers never hit a provider error.
 const GOOGLE_ENABLED = import.meta.env.VITE_GOOGLE_AUTH === 'true'
+const PILL_CLASS =
+  'relative flex min-h-[3.25rem] w-full items-center justify-center gap-3 rounded-full text-[15px] font-semibold transition active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
 // text-base (16px) keeps iOS from zooming in on focus.
 const INPUT_CLASS =
   'min-h-12 rounded-xl border border-slate-200 bg-white/90 px-3.5 text-base text-slate-900 outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/25'
 
 function LastUsedBadge() {
   return (
-    <span className="absolute -top-2 right-3 rounded-full bg-slate-900 px-2 py-0.5 text-xs font-semibold text-white">
+    <span className="absolute -top-2 right-6 rounded-full bg-slate-900 px-2 py-0.5 text-xs font-semibold text-white">
       Laatst gebruikt
     </span>
   )
