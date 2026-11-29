@@ -38,7 +38,7 @@ export default function StudentRow({
           {row.firstName} {row.lastName}
           {row.secondFirstName && row.secondLastName && ` & ${row.secondFirstName} ${row.secondLastName}`}
         </p>
-        <p className="text-xs text-slate-400 font-medium mt-0.5 md:hidden">{row.roomNumber}</p>
+        <p className="text-xs text-slate-500 font-medium mt-0.5 md:hidden">{row.roomNumber}</p>
       </button>
 
       <button

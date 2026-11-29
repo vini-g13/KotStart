@@ -258,7 +258,7 @@ export default function SettingsPage() {
         <section className="rounded-2xl border border-white/70 bg-white/50 p-5 backdrop-blur-xl">
           {!selectedPropertyId ? (
             <>
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Plaatsbeschrijving aanpassen</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Plaatsbeschrijving aanpassen</p>
               <p className="mt-2 text-sm font-medium text-slate-500">
                 Kies een pand om de plaatsbeschrijvingscategorieën voor dat pand te personaliseren.
               </p>
@@ -293,7 +293,7 @@ export default function SettingsPage() {
             <>
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Plaatsbeschrijving aanpassen</p>
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Plaatsbeschrijving aanpassen</p>
                   <p className="mt-1 text-sm font-bold text-slate-900">{selectedProperty?.name}</p>
                 </div>
                 <button

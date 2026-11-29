@@ -134,7 +134,7 @@ function RoomEditModal({
       <div className="w-full rounded-t-3xl border border-white/80 bg-white/80 p-4 shadow-2xl backdrop-blur-3xl sm:max-w-md sm:rounded-3xl">
         <div className="mb-4 flex items-center justify-between">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
               {isEditing ? 'Kamer bewerken' : propertyName}
             </p>
             <h2 className="text-xl font-bold text-slate-900">
@@ -256,7 +256,7 @@ function PropertyEditModal({
       <div className="w-full rounded-t-3xl border border-white/80 bg-white/80 p-4 shadow-2xl backdrop-blur-3xl sm:max-w-md sm:rounded-3xl">
         <div className="mb-4 flex items-center justify-between">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
               {isEditing ? 'Pand bewerken' : 'Nieuw pand'}
             </p>
             <h2 className="text-xl font-bold text-slate-900">
@@ -590,7 +590,7 @@ export default function PropertiesPage() {
           ) : (
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Beheer</p>
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Beheer</p>
                 <h1 className="text-2xl font-bold text-slate-900">Panden</h1>
               </div>
               <button
@@ -653,7 +653,7 @@ export default function PropertiesPage() {
                       </p>
                       <div className="mt-4 grid grid-cols-2 gap-2">
                         <div className="rounded-xl bg-white/45 p-3">
-                          <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Bezet</p>
+                          <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Bezet</p>
                           <p className="mt-1 text-sm font-bold text-slate-800">{occupiedRooms.length}</p>
                         </div>
                         <div className="rounded-xl bg-emerald-50/80 p-3">
@@ -792,7 +792,7 @@ export default function PropertiesPage() {
                             <div className="flex min-w-0 items-center gap-2">
                               <User size={15} className="shrink-0 text-accent" />
                               <div className="min-w-0">
-                                <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Naam</p>
+                                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Naam</p>
                                 <p className="truncate text-sm font-bold text-slate-900">{occupancy.studentName}</p>
                               </div>
                             </div>
@@ -815,7 +815,7 @@ export default function PropertiesPage() {
 
                       <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
                         <div className="relative rounded-xl bg-white/45 p-3">
-                          <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Huurprijs</p>
+                          <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Huurprijs</p>
                           <p className="mt-1 text-sm font-bold text-slate-800">{formatEuro(indexationData[room.id]?.indexedRent ?? room.monthlyRent)}/maand</p>
                           {selectedPropertyId && indexationStates[selectedPropertyId] && (
                             <div className="mt-1.5 flex items-center gap-1">
@@ -860,7 +860,7 @@ export default function PropertiesPage() {
                           ['Waarborg', formatEuro(room.deposit)],
                         ].map(([label, value]) => (
                           <div key={label} className="rounded-xl bg-white/45 p-3">
-                            <p className="text-xs font-bold uppercase tracking-wider text-slate-400">{label}</p>
+                            <p className="text-xs font-bold uppercase tracking-wider text-slate-500">{label}</p>
                             <p className="mt-1 text-sm font-bold text-slate-800">{value}</p>
                           </div>
                         ))}

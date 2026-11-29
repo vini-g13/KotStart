@@ -213,7 +213,7 @@ export default function AccountPage() {
 
         <form onSubmit={handleProfileSave} className="flex flex-col gap-6">
           <section className="rounded-2xl border border-white/70 bg-white/50 p-5 backdrop-blur-xl">
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Profiel verhuurder
             </p>
             <p className="mt-1 text-sm text-slate-500">
@@ -310,7 +310,7 @@ export default function AccountPage() {
                   />
                   {fieldErrors[key] && <p id={`${key}-error`} className="text-xs text-amber-600">{fieldErrors[key]}</p>}
                   {key === 'email' && (
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-slate-500">
                       Dit e-mailadres komt op het huurcontract te staan en kan afwijken van je inlog-e-mailadres.
                     </p>
                   )}
@@ -370,7 +370,7 @@ export default function AccountPage() {
           </section>
 
           <section className="rounded-2xl border border-white/70 bg-white/50 p-5 backdrop-blur-xl">
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Accountgegevens
             </p>
             <p className="mt-1 text-sm text-slate-500">
@@ -493,12 +493,12 @@ export default function AccountPage() {
           </section>
         </form>
 
-        <section className="rounded-2xl border border-red-100 bg-red-50/70 p-5">
-          <p className="text-sm font-bold text-red-700">Sessie</p>
+        <section className="rounded-2xl border border-white/70 bg-white/50 p-5 backdrop-blur-xl">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">Sessie</h2>
           <button
             type="button"
             onClick={handleSignOut}
-            className="mt-3 rounded-xl bg-red-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700"
+            className="mt-3 rounded-xl border border-slate-200 bg-white/80 px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-white active:scale-[0.97]"
           >
             Uitloggen
           </button>

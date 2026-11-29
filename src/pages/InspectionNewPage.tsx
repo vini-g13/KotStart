@@ -227,7 +227,7 @@ export default function InspectionNewPage() {
             {!isFinalStep && currentCategory && (
               <section className="flex flex-col gap-3">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
                     Plaatsbeschrijving
                   </p>
                   <h1 className="mt-1 text-2xl font-bold text-slate-900">{currentCategory.label}</h1>
@@ -370,7 +370,7 @@ export default function InspectionNewPage() {
             {isFinalStep && (
               <section className="flex flex-col gap-4">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
                     Laatste stap
                   </p>
                   <h1 className="mt-1 text-2xl font-bold text-slate-900">Overzichtsfoto&apos;s</h1>

@@ -451,6 +451,7 @@ export default function ContractDetailPage() {
               <InspectionRow
                 label="Eindplaatsbeschrijving"
                 inspection={endInspection}
+                secondary={!startInspection}
                 onStart={() => navigate('/inspections/new', { state: { contractId: contract.id, type: 'end' } })}
                 onView={() => { if (endInspection) navigate(`/inspections/${endInspection.id}`) }}
               />
@@ -592,7 +593,7 @@ function ProgressRow({
               {new Date(date).toLocaleDateString('nl-BE', { day: 'numeric', month: 'long', year: 'numeric' })}
             </p>
           )}
-          {!done && blocked && <p className="text-xs text-slate-400">Wacht op vorige stap</p>}
+          {!done && blocked && <p className="text-xs text-slate-500">Wacht op vorige stap</p>}
         </div>
       </div>
       <div className="flex items-center gap-2">
@@ -637,7 +638,7 @@ function InfoCard({
       </div>
       {rows.map(([label, value]) => (
         <div key={label} className="flex items-baseline justify-between gap-4 border-b border-slate-100/70 py-2 last:border-0">
-          <span className="text-xs font-semibold text-slate-400">{label}</span>
+          <span className="text-xs font-semibold text-slate-500">{label}</span>
           <span className="text-right text-sm font-bold text-slate-800">{value}</span>
         </div>
       ))}
@@ -650,9 +651,11 @@ function InspectionRow({
   inspection,
   onStart,
   onView,
+  secondary = false,
 }: {
   label: string
   inspection?: { id: string; createdAt: string }
+  secondary?: boolean
   onStart: () => void
   onView: () => void
 }) {
@@ -675,7 +678,7 @@ function InspectionRow({
               })}
             </p>
           ) : (
-            <p className="text-xs text-slate-400">Nog niet gedaan</p>
+            <p className="text-xs text-slate-500">Nog niet gedaan</p>
           )}
         </div>
       </div>
@@ -688,7 +691,11 @@ function InspectionRow({
           Bekijken →
         </button>
       ) : (
-        <button type="button" onClick={onStart} className="btn-primary px-3 py-1.5 text-xs">
+        <button
+          type="button"
+          onClick={onStart}
+          className={secondary ? 'glass-chip rounded-lg px-3 py-1.5 text-xs font-bold text-slate-700' : 'btn-primary px-3 py-1.5 text-xs'}
+        >
           Starten
         </button>
       )}

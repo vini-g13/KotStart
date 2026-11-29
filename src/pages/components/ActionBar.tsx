@@ -22,7 +22,7 @@ export default function ActionBar({ sortKey, sortDir, onSort, onNewContract }: A
             onClick={() => onSort(key)}
             className={cn(
               'flex items-center gap-1 text-xs font-bold tracking-[0.05em] uppercase transition-colors',
-              sortKey === key ? 'text-accent' : 'text-slate-400 hover:text-slate-600',
+              sortKey === key ? 'text-accent' : 'text-slate-500 hover:text-slate-600',
             )}
           >
             {key === 'student' ? 'Student' : 'Kamer'}

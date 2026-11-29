@@ -39,7 +39,7 @@ function SectionCard({
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-baseline justify-between gap-4 border-b border-slate-100/60 py-1 last:border-0">
-      <span className="text-xs font-medium text-slate-400">{label}</span>
+      <span className="text-xs font-medium text-slate-500">{label}</span>
       <span className="break-words text-right text-sm font-semibold text-slate-800">{value}</span>
     </div>
   )
@@ -74,7 +74,7 @@ export default function Step4Review({ room, students }: Step4ReviewProps) {
             <InfoRow label="Geboortedatum" value={formatBirthDate(student.dateOfBirth)} />
             {minor && (
               <div className="mt-2 flex flex-col gap-1 border-t border-slate-100/60 pt-2">
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Voogd</p>
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Voogd</p>
                 <InfoRow label="Naam" value={student.guardianName ?? ''} />
                 <InfoRow label="E-mail" value={student.guardianEmail ?? ''} />
                 {student.guardianPhone && <InfoRow label="Telefoon" value={student.guardianPhone} />}

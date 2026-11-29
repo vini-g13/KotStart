@@ -224,7 +224,7 @@ export default function DashboardPage() {
               <button type="button" onClick={() => navigate('/properties')} className="btn-primary px-5 py-2.5 text-sm">Pand toevoegen</button>
             </div>
           ) : rows.length === 0 ? (
-            <EmptyState />
+            <EmptyState schoolYear={schoolYear} />
           ) : (
             rows.map((row, idx) => (
               <StudentRow

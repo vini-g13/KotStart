@@ -49,7 +49,7 @@ export default function PrivacySection() {
 
   return (
     <section className="glass rounded-2xl p-5">
-      <h2 className="text-lg font-bold text-slate-900">Privacy en gegevens</h2>
+      <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">Privacy en gegevens</h2>
       <p className="mt-1 text-sm text-slate-600">
         Lees de <Link to="/privacy" className="font-semibold text-accent-dark underline">privacyverklaring</Link> en
         de <Link to="/voorwaarden" className="font-semibold text-accent-dark underline">voorwaarden</Link>.

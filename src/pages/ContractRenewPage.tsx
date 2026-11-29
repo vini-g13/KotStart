@@ -205,7 +205,7 @@ export default function ContractRenewPage() {
         {step === 1 ? (
           <div className="flex flex-col gap-4">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Contract verlengen</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Contract verlengen</p>
               <h1 className="mt-1 text-2xl font-bold text-slate-900">
                 {tenantNames}
               </h1>
@@ -366,7 +366,7 @@ export default function ContractRenewPage() {
         ) : (
           <div className="flex flex-col gap-4">
             <div>
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Overzicht</p>
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Overzicht</p>
               <h1 className="mt-1 text-2xl font-bold text-slate-900">Nieuwe verlenging</h1>
             </div>
 
@@ -431,7 +431,7 @@ export default function ContractRenewPage() {
 function ReadonlyField({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl bg-white/45 p-3">
-      <p className="text-xs font-bold uppercase tracking-wider text-slate-400">{label}</p>
+      <p className="text-xs font-bold uppercase tracking-wider text-slate-500">{label}</p>
       <p className="mt-1 text-sm font-bold text-slate-800">{value}</p>
     </div>
   )
@@ -458,7 +458,7 @@ function SummaryCard({ rows }: { rows: Array<[string, string]> }) {
     <div className="rounded-2xl border border-white/70 bg-white/45 p-4 backdrop-blur-xl">
       {rows.map(([label, value]) => (
         <div key={label} className="flex items-baseline justify-between gap-4 border-b border-slate-100/70 py-2 last:border-0">
-          <span className="text-xs font-semibold text-slate-400">{label}</span>
+          <span className="text-xs font-semibold text-slate-500">{label}</span>
           <span className="text-right text-sm font-bold text-slate-800">{value}</span>
         </div>
       ))}

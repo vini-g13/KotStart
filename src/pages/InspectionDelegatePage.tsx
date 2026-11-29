@@ -238,17 +238,17 @@ export default function InspectionDelegatePage() {
 
             <div className="mt-5 space-y-3">
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Student e-mail</p>
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Student e-mail</p>
                 <p className="mt-0.5 text-sm font-semibold text-slate-900">{confirmation.email}</p>
               </div>
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Geldig tot</p>
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Geldig tot</p>
                 <p className="mt-0.5 text-sm font-semibold text-slate-900">
                   {new Date(confirmation.expiresAt).toLocaleDateString('nl-BE', { day: 'numeric', month: 'long', year: 'numeric' })}
                 </p>
               </div>
               <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Link</p>
+                <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Link</p>
                 <div className="mt-1 flex items-center gap-2">
                   <p className="min-w-0 flex-1 truncate rounded-lg border border-white/80 bg-white/60 px-3 py-2 text-xs font-medium text-slate-600">
                     {confirmation.link}
@@ -302,7 +302,7 @@ export default function InspectionDelegatePage() {
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         <section className="flex flex-col gap-3">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
               Plaatsbeschrijving delegeren
             </p>
             <h1 className="mt-1 text-2xl font-bold text-slate-900">Meterstanden & sleutels</h1>

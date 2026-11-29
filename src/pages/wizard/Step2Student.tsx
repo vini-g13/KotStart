@@ -187,7 +187,7 @@ function StudentForm({
             {student.photoUrl ? 'Foto wijzigen' : 'Foto toevoegen'}
             <input type="file" accept="image/*" capture="user" className="sr-only" onChange={handlePhotoChange} />
           </label>
-          <p className="mt-1 text-xs text-slate-400">Selfie of portretfoto</p>
+          <p className="mt-1 text-xs text-slate-500">Selfie of portretfoto</p>
         </div>
       </div>
 
@@ -214,7 +214,7 @@ function StudentForm({
 
       {minor && (
         <div className="flex flex-col gap-3 border-t border-white/60 pt-3">
-          <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Voogd</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Voogd</p>
           {GUARDIAN_FIELDS.map(config => (
             <TextInput
               key={config.field}
@@ -230,7 +230,7 @@ function StudentForm({
       )}
 
       <div className="flex flex-col gap-3 border-t border-white/60 pt-3">
-        <p className="text-xs font-bold uppercase tracking-wider text-slate-400">Studie</p>
+        <p className="text-xs font-bold uppercase tracking-wider text-slate-500">Studie</p>
         <div>
           <label
             htmlFor={`student-${index}-institution`}
@@ -259,7 +259,7 @@ function StudentForm({
       </div>
 
       <div className="flex flex-col gap-3 border-t border-white/60 pt-3">
-        <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+        <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
           Hoofdverblijf (domicilie)
         </p>
         {RESIDENCE_FIELDS.map(config => (

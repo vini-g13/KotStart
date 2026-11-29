@@ -199,7 +199,7 @@ export default function InspectionDetailPage() {
           ))}
 
           {items.length === 0 && (
-            <p className="py-8 text-center text-sm text-slate-400">Geen inspectiepunten gevonden.</p>
+            <p className="py-8 text-center text-sm text-slate-500">Geen inspectiepunten gevonden.</p>
           )}
 
           <button

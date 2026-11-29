@@ -55,7 +55,7 @@ export default function Step1Room({ rooms, selectedRoomId, onSelect }: Step1Room
               </div>
               <div className="shrink-0 text-right">
                 <p className="text-sm font-bold text-slate-900">{formatEuro(room.monthlyRent)}</p>
-                <p className="text-xs text-slate-400">/maand</p>
+                <p className="text-xs text-slate-500">/maand</p>
               </div>
             </div>
 
@@ -83,7 +83,7 @@ export default function Step1Room({ rooms, selectedRoomId, onSelect }: Step1Room
               ['Waarborg', formatEuro(selectedRoom.deposit)],
             ].map(([label, value]) => (
               <div key={label}>
-                <p className="text-xs font-semibold text-slate-400">{label}</p>
+                <p className="text-xs font-semibold text-slate-500">{label}</p>
                 <p className="text-sm font-bold text-slate-800">{value}</p>
               </div>
             ))}

@@ -145,7 +145,7 @@ export default function InspectionStudentPage() {
           <p className="text-sm font-bold text-red-700">{error}</p>
           <p className="mt-2 text-xs text-red-600">Neem contact op met je verhuurder als je denkt dat dit een fout is.</p>
         </div>
-        <p className="text-xs font-semibold text-slate-400">KotStart</p>
+        <p className="text-xs font-semibold text-slate-500">KotStart</p>
       </div>
     )
   }
@@ -158,7 +158,7 @@ export default function InspectionStudentPage() {
         <p className="text-sm text-slate-600">
           Bedankt, {data?.studentFirstName}. Je verhuurder ontvangt je inspectie.
         </p>
-        <p className="mt-4 text-xs font-semibold text-slate-400">KotStart</p>
+        <p className="mt-4 text-xs font-semibold text-slate-500">KotStart</p>
       </div>
     )
   }
@@ -283,7 +283,7 @@ export default function InspectionStudentPage() {
             {!isFinalStep && currentCategory && (
               <section className="flex flex-col gap-3">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
                     Stap {currentIndex + 1} van {totalSteps}
                   </p>
                   <h1 className="mt-1 text-2xl font-bold text-slate-900">{currentCategory.label}</h1>
@@ -371,7 +371,7 @@ export default function InspectionStudentPage() {
             {isFinalStep && (
               <section className="flex flex-col gap-4">
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
                     Laatste stap
                   </p>
                   <h1 className="mt-1 text-2xl font-bold text-slate-900">Overzichtsfoto&apos;s</h1>

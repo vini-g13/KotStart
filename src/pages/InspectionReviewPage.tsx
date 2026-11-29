@@ -179,7 +179,7 @@ export default function InspectionReviewPage() {
               {roomNumber && ` — Kamer ${roomNumber}`}
             </p>
             {token.submittedAt && (
-              <p className="mt-0.5 text-xs text-slate-400">
+              <p className="mt-0.5 text-xs text-slate-500">
                 {new Date(token.submittedAt).toLocaleDateString('nl-BE', {
                   day: 'numeric',
                   month: 'long',
@@ -274,7 +274,7 @@ export default function InspectionReviewPage() {
           )}
 
           {studentItems.length === 0 && landlordItems.length === 0 && (
-            <p className="py-8 text-center text-sm text-slate-400">Geen inspectiepunten gevonden.</p>
+            <p className="py-8 text-center text-sm text-slate-500">Geen inspectiepunten gevonden.</p>
           )}
 
           {/* Action Buttons */}

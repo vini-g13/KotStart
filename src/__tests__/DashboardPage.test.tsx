@@ -56,7 +56,7 @@ describe('DashboardPage', () => {
     fireEvent.click(propertyButton)
     const option = await screen.findByText('Kot Guldensporenstraat')
     fireEvent.click(option)
-    expect(await screen.findByText('Nog geen studenten')).toBeInTheDocument()
+    expect(await screen.findByText(/^Nog geen studenten in /)).toBeInTheDocument()
   })
 
   it('onthoudt het laatst geselecteerde pand na een herlaad', async () => {
