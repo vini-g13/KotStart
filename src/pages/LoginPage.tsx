@@ -72,18 +72,20 @@ export default function LoginPage() {
         src="/art/login-room.webp"
         alt=""
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 hidden h-full w-full scale-110 object-cover object-[50%_30%] opacity-60 blur-2xl sm:block [mask-image:linear-gradient(to_bottom,#000_25%,transparent_62%)]"
+        className="pointer-events-none absolute inset-0 hidden h-full w-full scale-110 object-cover object-[50%_30%] opacity-70 blur-2xl sm:block"
       />
-      {/* Full-bleed artwork that fades into the app gradient; on wide screens the sides fade too. */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 mx-auto h-[68dvh] max-w-xl sm:h-[64dvh] sm:max-w-4xl sm:[mask-image:linear-gradient(to_right,transparent,#000_22%,#000_78%,transparent)] sm:portrait:h-[66dvh] sm:portrait:max-w-none sm:portrait:[mask-image:none]">
+      {/* The room fills the page top to bottom; on wide screens its sides fade into the blurred copy. */}
+      <div className="pointer-events-none absolute inset-0 mx-auto sm:max-w-4xl sm:[mask-image:linear-gradient(to_right,transparent,#000_22%,#000_78%,transparent)] sm:portrait:max-w-none sm:portrait:[mask-image:none]">
         <img
           src="/art/login-room.webp"
           alt=""
           width={720}
           height={964}
-          className="h-full w-full object-cover object-[50%_35%] [mask-image:linear-gradient(to_bottom,#000_45%,transparent_96%)] sm:portrait:[mask-image:linear-gradient(to_bottom,#000_62%,transparent)]"
+          className="h-full w-full object-cover object-[50%_35%]"
         />
       </div>
+      {/* Soft light veil behind the logo and buttons, so they read well on the photo. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-white/85 via-white/50 to-transparent" />
 
     <main
       className="relative mx-auto flex min-h-[100dvh] w-full max-w-sm flex-col px-5"
