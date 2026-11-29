@@ -132,7 +132,12 @@ export default function InspectionReviewPage() {
   }
 
   if (error || !token) {
-    return <div className="p-8 text-sm font-semibold text-red-600">{error ?? 'Inspectie niet gevonden'}</div>
+    return (
+      <div className="p-8">
+        <p className="text-sm font-semibold text-red-600">{error ?? 'Inspectie niet gevonden'}</p>
+        <button type="button" onClick={() => navigate('/')} className="mt-4 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white">Terug naar overzicht</button>
+      </div>
+    )
   }
 
   const studentItems = (token.studentItems as StudentItem[] | null) ?? []

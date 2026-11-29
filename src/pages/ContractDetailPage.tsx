@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Building2, CalendarPlus, Check, ClipboardList, Download, Home, Trash2, User } from 'lucide-react'
-import { deleteContractBundleData, getContractBundleData, saveConceptSentAt, sendContractEmail, signContract, updateContractStatus } from '../lib/data'
+import { deleteContractBundleData, getContractBundleData, getContracts, unreferencedStudentIds, saveConceptSentAt, sendContractEmail, signContract, updateContractStatus } from '../lib/data'
 import { cn } from '../lib/cn'
 import { useDialog } from '../lib/useDialog'
 import { formatAddress } from '../lib/residence'
@@ -48,6 +48,8 @@ export default function ContractDetailPage() {
   const [error, setError] = useState<string | null>(null)
   const [showSignatureModal, setShowSignatureModal] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+  // A renewal shares its student with the earlier contract: deleting it keeps the student.
+  const [keepsStudent, setKeepsStudent] = useState(false)
   const [landlordSignatureDataUrl, setLandlordSignatureDataUrl] = useState<string | undefined>(undefined)
   const [studentSignatureDataUrl, setStudentSignatureDataUrl] = useState<string | undefined>(undefined)
   const [secondStudentSignatureDataUrl, setSecondStudentSignatureDataUrl] = useState<string | undefined>(undefined)
@@ -87,7 +89,12 @@ export default function ContractDetailPage() {
   }
 
   if (error) {
-    return <div className="p-8 text-sm font-semibold text-red-600">{error}</div>
+    return (
+      <div className="p-8">
+        <p className="text-sm font-semibold text-red-600">{error}</p>
+        <button type="button" onClick={() => navigate('/')} className="mt-4 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white">Terug naar overzicht</button>
+      </div>
+    )
   }
 
   if (!bundle) return <Navigate to="/" replace />
@@ -218,6 +225,13 @@ export default function ContractDetailPage() {
     }
   }
 
+  async function openDeleteConfirm() {
+    const tenantIds = [contract.studentId, contract.secondStudentId].filter((id): id is string => Boolean(id))
+    const others = (await getContracts().catch(() => [])).filter(other => other.id !== contract.id)
+    setKeepsStudent(unreferencedStudentIds(tenantIds, others).length < tenantIds.length)
+    setShowDeleteConfirm(true)
+  }
+
   async function handleDelete() {
     setDeleteStatus('deleting')
     setStatusMessage(null)
@@ -271,7 +285,7 @@ export default function ContractDetailPage() {
               <button
                 type="button"
                 aria-label="Student verwijderen"
-                onClick={() => setShowDeleteConfirm(true)}
+                onClick={openDeleteConfirm}
                 className="glass-chip flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
               >
                 <Trash2 size={15} className="text-red-500" />
@@ -455,6 +469,8 @@ export default function ContractDetailPage() {
       {showDeleteConfirm && (
         <ConfirmDeleteModal
           studentName={`${student.firstName} ${student.lastName}`}
+          schoolYear={contract.schoolYear}
+          keepsStudent={keepsStudent}
           isDeleting={deleteStatus === 'deleting'}
           onCancel={() => setShowDeleteConfirm(false)}
           onConfirm={handleDelete}
@@ -487,11 +503,15 @@ function ActionButton({
 
 function ConfirmDeleteModal({
   studentName,
+  schoolYear,
+  keepsStudent,
   isDeleting,
   onCancel,
   onConfirm,
 }: {
   studentName: string
+  schoolYear: string
+  keepsStudent: boolean
   isDeleting: boolean
   onCancel: () => void
   onConfirm: () => void
@@ -500,9 +520,13 @@ function ConfirmDeleteModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-sm">
       <div ref={dialogRef} role="alertdialog" aria-modal="true" aria-labelledby="delete-student-title" className="w-full max-w-md rounded-2xl border border-white/80 bg-white p-5 shadow-2xl">
-        <h2 id="delete-student-title" className="text-lg font-bold text-slate-900">Student verwijderen?</h2>
+        <h2 id="delete-student-title" className="text-lg font-bold text-slate-900">
+          {keepsStudent ? 'Contract verwijderen?' : 'Student verwijderen?'}
+        </h2>
         <p className="mt-2 text-sm font-medium text-slate-600">
-          Weet je zeker dat je {studentName} wilt verwijderen? Het contract en gekoppelde plaatsbeschrijvingen worden ook verwijderd.
+          {keepsStudent
+            ? `Het contract van ${studentName} voor ${schoolYear} en de plaatsbeschrijvingen ervan worden verwijderd. De student blijft bewaard, want die heeft nog een ander contract.`
+            : `Weet je zeker dat je ${studentName} wilt verwijderen? Het contract en gekoppelde plaatsbeschrijvingen worden ook verwijderd.`}
         </p>
         <div className="mt-5 flex gap-3">
           <button

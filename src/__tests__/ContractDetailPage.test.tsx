@@ -272,7 +272,7 @@ describe('ContractDetailPage', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: /verwijderen/i }))
 
-    expect(screen.getByRole('alertdialog', { name: /student verwijderen/i })).toBeInTheDocument()
+    expect(await screen.findByRole('alertdialog', { name: /student verwijderen/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /nee, behouden/i })).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /ja, verwijderen/i }))

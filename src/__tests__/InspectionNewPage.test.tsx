@@ -107,6 +107,35 @@ describe('InspectionNewPage', () => {
     expect(screen.getByText('1 stuk')).toBeInTheDocument()
   })
 
+  it('waarschuwt bij de eindplaatsbeschrijving als sleutels of meterstand lager zijn dan bij de start', async () => {
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/inspections/new', state: { contractId: 'c1', type: 'end' } }]}>
+        <InspectionNewPage />
+      </MemoryRouter>,
+    )
+
+    for (const title of ['Keuken', 'Badkamer', 'Kamer', 'Inkom']) {
+      await screen.findByRole('heading', { name: title })
+      await selectAllGoodInCurrentCategory(title === 'Inkom' ? 5 : 7)
+      fireEvent.click(screen.getByRole('button', { name: /volgende/i }))
+    }
+
+    await screen.findByRole('heading', { name: 'Algemeen' })
+    await setSleutelsCount(1)
+    await fillMeterValues({ Elektriciteitsmeter: '1000' })
+    expect(screen.getByText('Bij de start waren er 3. Er ontbreken er 2.')).toBeInTheDocument()
+    expect(screen.getByText(/Lager dan bij de start \(1\.234 kWh\)/)).toBeInTheDocument()
+
+    await setSleutelsCount(2)
+    await fillMeterValues({ Elektriciteitsmeter: '1300' })
+    expect(screen.queryByText(/Bij de start waren er/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Lager dan bij de start/)).not.toBeInTheDocument()
+    // A warning never blocks: Volgende only waits for the remaining meters.
+    await fillMeterValues({ Gasmeter: '56', Watermeter: '78' })
+    screen.getAllByRole('button', { name: 'Goed' }).forEach(button => fireEvent.click(button))
+    expect(screen.getByRole('button', { name: /volgende/i })).not.toBeDisabled()
+  })
+
   it('gaat naar de laatste stap na alle categorieen', async () => {
     renderPage()
 

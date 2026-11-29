@@ -220,6 +220,8 @@ export default function ContractNewPage() {
 
   function handleBack() {
     if (currentStep === 1) {
+      const hasInput = students.some(student => JSON.stringify(student) !== JSON.stringify(emptyStudent()))
+      if (hasInput && !window.confirm('Je ingevulde gegevens gaan verloren. Toch teruggaan?')) return
       navigate(-1)
       return
     }

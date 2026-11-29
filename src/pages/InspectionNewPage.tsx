@@ -65,6 +65,8 @@ export default function InspectionNewPage() {
   const [overviewPhotoUrls, setOverviewPhotoUrls] = useState<string[]>([])
   const [isFinishing, setIsFinishing] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
+  // Start values per "category|item", only for an end inspection, to warn about lower meters or missing keys.
+  const [startValues, setStartValues] = useState<Record<string, { keyCount?: number | null; meterValue?: number | null }>>({})
 
   useEffect(() => {
     let cancelled = false
@@ -74,6 +76,9 @@ export default function InspectionNewPage() {
       try {
         const bundle = await getContractBundleData(inspectionContext?.contractId)
         loaded = bundle ? await getInspectionCategories(bundle.property.id) : DEFAULT_INSPECTION_CATEGORIES
+        if (!cancelled && inspectionContext?.type === 'end' && bundle?.startInspectionItems) {
+          setStartValues(Object.fromEntries(bundle.startInspectionItems.map(start => [`${start.category}|${start.itemName}`, start])))
+        }
       } catch {
         loaded = DEFAULT_INSPECTION_CATEGORIES
       }
@@ -85,7 +90,7 @@ export default function InspectionNewPage() {
 
     load()
     return () => { cancelled = true }
-  }, [inspectionContext?.contractId])
+  }, [inspectionContext?.contractId, inspectionContext?.type])
 
   const isFinalStep = categories.length > 0 && currentIndex === categories.length
   const currentCategory = categories[currentIndex]
@@ -189,6 +194,9 @@ export default function InspectionNewPage() {
 
   function handleBack() {
     if (currentIndex === 0) {
+      const hasInput = overviewPhotoUrls.length > 0 || Object.values(items).some(item =>
+        item.condition !== null || item.keyCount !== null || item.meterValue !== null || item.photoUrl !== null)
+      if (hasInput && !window.confirm('Je ingevulde gegevens gaan verloren. Toch teruggaan?')) return
       navigate(-1)
       return
     }
@@ -303,6 +311,17 @@ export default function InspectionNewPage() {
                           ))}
                         </div>
                       )}
+
+                      {(() => {
+                        const start = startValues[`${currentCategory.label}|${item.name}`]
+                        let warning: string | null = null
+                        if (item.type === 'count' && state.keyCount !== null && start?.keyCount != null && state.keyCount < start.keyCount) {
+                          warning = `Bij de start waren er ${start.keyCount}. Er ontbreken er ${start.keyCount - state.keyCount}.`
+                        } else if (item.type === 'meter' && state.meterValue !== null && start?.meterValue != null && state.meterValue < start.meterValue) {
+                          warning = `Lager dan bij de start (${start.meterValue.toLocaleString('nl-BE')} ${item.unit ?? ''}). Kijk de meterstand na.`
+                        }
+                        return warning && <p role="status" className="mt-2 text-xs font-semibold text-orange-700">{warning}</p>
+                      })()}
 
                       <AnimatePresence initial={false}>
                         {needsPhoto && (

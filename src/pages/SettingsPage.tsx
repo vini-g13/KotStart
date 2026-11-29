@@ -67,6 +67,7 @@ export default function SettingsPage() {
   const [confirmReset, setConfirmReset] = useState(false)
   const [delegationMode, setDelegationMode] = useState<'together' | 'delegate'>('together')
   const [delegationLoading, setDelegationLoading] = useState(false)
+  const [settingNotice, setSettingNotice] = useState<string | null>(null)
   const [indexationEnabled, setIndexationEnabled] = useState(false)
   const [indexationSaving, setIndexationSaving] = useState(false)
 
@@ -121,12 +122,35 @@ export default function SettingsPage() {
     setConfirmReset(false)
   }
 
+  function showSettingNotice(message: string) {
+    setSettingNotice(message)
+    window.setTimeout(() => setSettingNotice(current => (current === message ? null : current)), 3000)
+  }
+
+  async function handleDelegationChange(mode: 'together' | 'delegate') {
+    if (!selectedPropertyId || mode === delegationMode) return
+    const previous = delegationMode
+    setDelegationMode(mode)
+    setDelegationLoading(true)
+    setError(null)
+    try {
+      await savePropertyDelegation(selectedPropertyId, mode)
+      showSettingNotice(mode === 'together' ? 'Opgeslagen: je vult de plaatsbeschrijving samen met de student in.' : 'Opgeslagen: de student vult de plaatsbeschrijving zelf in via een link.')
+    } catch {
+      setDelegationMode(previous)
+      setError('Instelling voor de plaatsbeschrijving opslaan mislukt.')
+    } finally {
+      setDelegationLoading(false)
+    }
+  }
+
   async function handleIndexationToggle(enabled: boolean) {
     if (!selectedPropertyId) return
     setIndexationSaving(true)
     try {
       await savePropertyIndexation(selectedPropertyId, enabled)
       setIndexationEnabled(enabled)
+      showSettingNotice(enabled ? 'Opgeslagen: huurindexatie staat aan.' : 'Opgeslagen: huurindexatie staat uit.')
     } catch {
       setError('Indexatie-instelling opslaan mislukt.')
     } finally {
@@ -286,11 +310,7 @@ export default function SettingsPage() {
                 <div className="mt-3 flex flex-col gap-2">
                   <button
                     type="button"
-                    onClick={async () => {
-                      setDelegationMode('together')
-                      setDelegationLoading(true)
-                      try { await savePropertyDelegation(selectedPropertyId!, 'together') } finally { setDelegationLoading(false) }
-                    }}
+                    onClick={() => handleDelegationChange('together')}
                     disabled={delegationLoading}
                     className={cn(
                       'flex items-start gap-3 rounded-xl border p-3 text-left transition',
@@ -312,11 +332,7 @@ export default function SettingsPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={async () => {
-                      setDelegationMode('delegate')
-                      setDelegationLoading(true)
-                      try { await savePropertyDelegation(selectedPropertyId!, 'delegate') } finally { setDelegationLoading(false) }
-                    }}
+                    onClick={() => handleDelegationChange('delegate')}
                     disabled={delegationLoading}
                     className={cn(
                       'flex items-start gap-3 rounded-xl border p-3 text-left transition',
@@ -338,6 +354,10 @@ export default function SettingsPage() {
                   </button>
                 </div>
               </div>
+
+              <p role="status" aria-live="polite" className="mt-2 min-h-5 text-xs font-semibold text-emerald-700">
+                {settingNotice}
+              </p>
 
               <div className="mt-6 rounded-2xl border border-white/70 bg-white/45 p-4 backdrop-blur-xl">
                 <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-500">Huurindexatie</h3>

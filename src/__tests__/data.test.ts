@@ -138,7 +138,7 @@ describe('createContractRenewal', () => {
 })
 
 describe('getSchoolYears', () => {
-  it('geeft enkel schooljaren met contracten terug in demo-modus', async () => {
+  it('geeft de schooljaren met contracten plus het huidige schooljaar terug in demo-modus', async () => {
     const years = await getSchoolYears()
 
     expect(years).toEqual(['2025–2026'])

@@ -503,7 +503,9 @@ export async function getSchoolYears(): Promise<string[]> {
     }
   }
 
-  return mergeSchoolYears(contractYears, custom)
+  // Accounts created before the bootstrap added the current school year would otherwise not see it.
+  // Demo data is pinned to its own years, so a demo keeps opening on a filled year.
+  return mergeSchoolYears(isSupabaseConfigured ? [...contractYears, currentSchoolYear()] : contractYears, custom)
 }
 
 export async function addSchoolYear(label: string): Promise<string[] | null> {

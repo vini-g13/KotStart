@@ -25,6 +25,7 @@ export default function InstitutionSelect({ value, onChange, id, ariaLabel }: In
         <input
           id={id}
           aria-label="Andere onderwijsinstelling"
+          autoFocus
           type="text"
           value={value}
           onChange={event => onChange(event.target.value)}
@@ -115,9 +116,10 @@ export default function InstitutionSelect({ value, onChange, id, ariaLabel }: In
               type="button"
               onMouseDown={event => event.preventDefault()}
               onClick={() => {
+                // Keep what the user already typed: it is usually the name of the missing institution.
                 setMode('other')
                 setOpen(false)
-                onChange('')
+                onChange(query.trim())
               }}
               className="block w-full border-t border-slate-100 px-3 py-2 text-left text-sm font-semibold text-accent hover:bg-accent/10 focus-visible:bg-accent/10 focus-visible:outline-none"
             >

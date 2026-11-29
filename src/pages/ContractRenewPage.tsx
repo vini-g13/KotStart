@@ -116,7 +116,12 @@ export default function ContractRenewPage() {
   }
 
   if (error) {
-    return <div className="p-8 text-sm font-semibold text-red-600">{error}</div>
+    return (
+      <div className="p-8">
+        <p className="text-sm font-semibold text-red-600">{error}</p>
+        <button type="button" onClick={() => navigate('/')} className="mt-4 rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-white">Terug naar overzicht</button>
+      </div>
+    )
   }
 
   if (!bundle) return <Navigate to="/" replace />
