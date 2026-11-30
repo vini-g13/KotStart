@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { isSupabaseConfigured, supabase } from '../lib/supabase'
 import { authErrorMessage } from '../lib/authErrors'
+import AuthLayout, { AUTH_ERROR, AUTH_INPUT, AUTH_PRIMARY_BUTTON, AUTH_SOFT_BUTTON, AUTH_SUCCESS } from '../components/AuthLayout'
 
 export default function ResetPasswordPage() {
   const { updatePassword } = useAuth()
@@ -67,31 +68,28 @@ export default function ResetPasswordPage() {
 
   if (!updatePassword || sessionError) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-slate-50 to-blue-50 px-4">
-        <div className="w-full max-w-sm rounded-3xl border border-white/70 bg-white/60 p-8 shadow-xl backdrop-blur-xl text-center">
-          <h1 className="text-2xl font-bold text-slate-900">KotStart</h1>
-          <p className="mt-4 text-sm text-slate-500">
-            {sessionError
-              ? 'De reset-link is ongeldig of verlopen. Vraag een nieuwe aan.'
-              : 'Wachtwoord resetten is niet beschikbaar in demo-modus.'}
-          </p>
-          <button
-            type="button"
-            onClick={() => navigate('/login')}
-            className="mt-6 text-xs font-semibold text-blue-600 hover:underline"
-          >
-            Terug naar inloggen
-          </button>
-        </div>
-      </div>
+      <AuthLayout heading={sessionError ? 'Link verlopen' : 'Demo-modus'} carded>
+        <p className="mt-2 text-sm text-slate-600">
+          {sessionError
+            ? 'De reset-link is ongeldig of verlopen. Vraag een nieuwe aan.'
+            : 'Wachtwoord resetten is niet beschikbaar in demo-modus.'}
+        </p>
+        <button
+          type="button"
+          onClick={() => navigate('/login', sessionError ? { state: { mode: 'forgot' } } : undefined)}
+          className={`${sessionError ? AUTH_PRIMARY_BUTTON : AUTH_SOFT_BUTTON} mt-5`}
+        >
+          {sessionError ? 'Nieuwe link aanvragen' : 'Terug naar inloggen'}
+        </button>
+      </AuthLayout>
     )
   }
 
   if (!sessionReady) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-50 to-blue-50">
-        <p className="text-sm font-semibold text-slate-500">Sessie verifiëren...</p>
-      </div>
+      <AuthLayout heading="Nieuw wachtwoord instellen" carded={false}>
+        <p role="status" className="text-center text-sm font-semibold text-slate-600">Sessie verifiëren...</p>
+      </AuthLayout>
     )
   }
 
@@ -122,65 +120,50 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-slate-50 to-blue-50 px-4">
-      <div className="w-full max-w-sm rounded-3xl border border-white/70 bg-white/60 p-8 shadow-xl backdrop-blur-xl">
-        <div className="mb-8 text-center">
-          <h1 className="text-2xl font-bold text-slate-900">KotStart</h1>
-          <p className="mt-1 text-sm text-slate-500">Nieuw wachtwoord instellen</p>
-        </div>
-
-        {success ? (
-          <div className="flex flex-col gap-4 text-center">
-            <p className="rounded-xl bg-green-50 px-3 py-2 text-xs font-semibold text-green-700">
-              Wachtwoord succesvol gewijzigd. Je wordt doorgestuurd...
-            </p>
+    <AuthLayout heading="Nieuw wachtwoord instellen" carded>
+      {success ? (
+        <p role="status" className={`mt-4 ${AUTH_SUCCESS}`}>
+          Wachtwoord succesvol gewijzigd. Je wordt doorgestuurd...
+        </p>
+      ) : (
+        <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-4">
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="new-password" className="text-sm font-semibold text-slate-700">
+              Nieuw wachtwoord
+            </label>
+            <input
+              id="new-password"
+              type="password"
+              autoComplete="new-password"
+              required
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              className={AUTH_INPUT}
+            />
           </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1">
-              <label htmlFor="new-password" className="text-xs font-semibold text-slate-600">
-                Nieuw wachtwoord
-              </label>
-              <input
-                id="new-password"
-                type="password"
-                autoComplete="new-password"
-                required
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
-              />
-            </div>
 
-            <div className="flex flex-col gap-1">
-              <label htmlFor="confirm-password" className="text-xs font-semibold text-slate-600">
-                Bevestig wachtwoord
-              </label>
-              <input
-                id="confirm-password"
-                type="password"
-                autoComplete="new-password"
-                required
-                value={confirmPassword}
-                onChange={e => setConfirmPassword(e.target.value)}
-                className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100"
-              />
-            </div>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="confirm-password" className="text-sm font-semibold text-slate-700">
+              Bevestig wachtwoord
+            </label>
+            <input
+              id="confirm-password"
+              type="password"
+              autoComplete="new-password"
+              required
+              value={confirmPassword}
+              onChange={e => setConfirmPassword(e.target.value)}
+              className={AUTH_INPUT}
+            />
+          </div>
 
-            {error && (
-              <p className="rounded-xl bg-red-50 px-3 py-2 text-xs font-semibold text-red-600">{error}</p>
-            )}
+          {error && <p role="alert" className={AUTH_ERROR}>{error}</p>}
 
-            <button
-              type="submit"
-              disabled={submitting}
-              className="mt-1 rounded-xl bg-blue-600 py-3 text-sm font-bold text-white transition hover:bg-blue-700 disabled:opacity-60"
-            >
-              {submitting ? 'Even geduld...' : 'Wachtwoord opslaan'}
-            </button>
-          </form>
-        )}
-      </div>
-    </div>
+          <button type="submit" disabled={submitting} className={`${AUTH_PRIMARY_BUTTON} mt-1`}>
+            {submitting ? 'Even geduld...' : 'Wachtwoord opslaan'}
+          </button>
+        </form>
+      )}
+    </AuthLayout>
   )
 }

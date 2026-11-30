@@ -3,13 +3,17 @@ import { Link, Navigate, useLocation } from 'react-router-dom'
 import { Mail } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { authErrorMessage } from '../lib/authErrors'
+import AuthLayout, { AUTH_ERROR, AUTH_INPUT, AUTH_PRIMARY_BUTTON, AUTH_SOFT_BUTTON, AUTH_SUCCESS, AUTH_WHITE_BUTTON } from '../components/AuthLayout'
 
 export default function LoginPage() {
   const { user, loading, signIn, signUp, signInWithGoogle, resetPassword } = useAuth()
-  const from = (useLocation().state as { from?: unknown } | null)?.from
+  const locationState = useLocation().state as { from?: unknown; mode?: unknown } | null
+  const from = locationState?.from
   const [lastUsed] = useState(() => localStorage.getItem(LAST_AUTH_KEY))
   const [emailOpen, setEmailOpen] = useState(lastUsed === 'email')
-  const [mode, setMode] = useState<'login' | 'register' | 'forgot'>('login')
+  // An expired reset link sends people here with mode 'forgot', straight to requesting a new one.
+  const [mode, setMode] = useState<'login' | 'register' | 'forgot'>(() =>
+    locationState?.mode === 'forgot' && resetPassword ? 'forgot' : 'login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -18,9 +22,9 @@ export default function LoginPage() {
 
   if (loading) {
     return (
-      <div className="flex h-screen items-center justify-center">
-        <p className="text-sm font-semibold text-slate-500">Laden...</p>
-      </div>
+      <AuthLayout heading="Inloggen" carded={false}>
+        <p role="status" className="text-center text-sm font-semibold text-slate-600">Laden...</p>
+      </AuthLayout>
     )
   }
 
@@ -65,159 +69,8 @@ export default function LoginPage() {
   // With Google on, e-mail sits behind one button; without it, e-mail is the only method, so show it at once.
   const showForm = !showGoogle || emailOpen
 
-  return (
-    <div className="relative min-h-[100dvh] overflow-hidden">
-      {/* Wide screens: a blurred copy of the room fills the whole viewport, so the portrait art never leaves bare edges. */}
-      <img
-        src="/art/login-room.webp"
-        alt=""
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 hidden h-full w-full scale-110 object-cover object-[50%_30%] opacity-70 blur-2xl sm:block"
-      />
-      {/* The room fills the page top to bottom; on wide screens its sides fade into the blurred copy. */}
-      <div className="pointer-events-none absolute inset-0 mx-auto sm:max-w-4xl sm:[mask-image:linear-gradient(to_right,transparent,#000_22%,#000_78%,transparent)] sm:portrait:max-w-none sm:portrait:[mask-image:none]">
-        <img
-          src="/art/login-room.webp"
-          alt=""
-          width={720}
-          height={964}
-          className="h-full w-full object-cover object-[50%_35%]"
-        />
-      </div>
-      {/* Soft light veil behind the logo and buttons, so they read well on the photo. */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-white/85 via-white/50 to-transparent" />
-
-    <main
-      className="relative mx-auto flex min-h-[100dvh] w-full max-w-sm flex-col px-5"
-      style={{ paddingTop: 'max(1.25rem, env(safe-area-inset-top))', paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}
-    >
-
-      {/* Every control sits low, in thumb reach. */}
-      <div className="flex-1" />
-
-      {/* Buttons float on the artwork; a form gets the frosted card so its labels stay readable. */}
-      <section className={showForm || success ? 'glass rounded-3xl p-5 sm:p-6' : ''}>
-          <div className={`flex items-center justify-center gap-2 ${showForm || success ? 'mb-5' : 'mb-8'}`}>
-            <img src="/favicon.svg" alt="" width={30} height={30} className="h-[30px] w-[30px]" />
-            <span className="text-[28px] font-bold tracking-tight text-slate-900">KotStart</span>
-          </div>
-          {/* Just the logo and buttons; a heading only once there is a form to explain. */}
-          <h1 className={showForm || success ? 'mb-1 text-xl font-bold tracking-tight text-slate-900' : 'sr-only'}>{heading}</h1>
-
-          {success ? (
-            <div className="mt-5 flex flex-col gap-4">
-              <p role="status" className="rounded-xl bg-green-50 px-3 py-2.5 text-sm font-semibold text-green-800">{success}</p>
-              <button
-                type="button"
-                onClick={() => { setMode('login'); setSuccess(null) }}
-                className="min-h-11 rounded-xl text-sm font-semibold text-accent-dark hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-              >
-                Terug naar inloggen
-              </button>
-            </div>
-          ) : (
-            <>
-              {showGoogle && (
-                <button
-                  type="button"
-                  onClick={handleGoogle}
-                  className={`${PILL_CLASS} bg-white text-slate-900 shadow-[0_6px_20px_-8px_rgba(15,23,42,0.35)] hover:shadow-[0_8px_24px_-8px_rgba(15,23,42,0.45)]`}
-                >
-                  <GoogleMark />
-                  Verder met Google
-                  {lastUsed === 'google' && <LastUsedBadge />}
-                </button>
-              )}
-              {!showForm && (
-                <button
-                  type="button"
-                  onClick={() => setEmailOpen(true)}
-                  className={`${PILL_CLASS} mt-3 bg-slate-900/[0.06] text-slate-800 ring-1 ring-inset ring-slate-900/10 backdrop-blur hover:bg-slate-900/10`}
-                >
-                  <Mail size={18} aria-hidden="true" />
-                  Verder met e-mail
-                  {lastUsed === 'email' && <LastUsedBadge />}
-                </button>
-              )}
-
-              {showForm && (
-              <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-4">
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="email" className="text-sm font-semibold text-slate-700">
-                    E-mail
-                  </label>
-                  <input
-                    id="email"
-                    type="email"
-                    inputMode="email"
-                    autoComplete="email"
-                    required
-                    value={email}
-                    onChange={e => setEmail(e.target.value)}
-                    className={INPUT_CLASS}
-                  />
-                </div>
-
-                {mode !== 'forgot' && (
-                  <div className="flex flex-col gap-1.5">
-                    <div className="flex items-baseline justify-between">
-                      <label htmlFor="password" className="text-sm font-semibold text-slate-700">
-                        Wachtwoord
-                      </label>
-                      {mode === 'login' && resetPassword && (
-                        <button
-                          type="button"
-                          onClick={() => { setMode('forgot'); setError(null) }}
-                          className="-my-2 py-2 text-sm text-slate-600 hover:text-accent-dark hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-                        >
-                          Wachtwoord vergeten?
-                        </button>
-                      )}
-                    </div>
-                    <input
-                      id="password"
-                      type="password"
-                      autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                      minLength={mode === 'register' ? 8 : undefined}
-                      required
-                      value={password}
-                      onChange={e => setPassword(e.target.value)}
-                      className={INPUT_CLASS}
-                    />
-                    {mode === 'register' && <p className="text-xs text-slate-600">Minstens 8 tekens.</p>}
-                  </div>
-                )}
-
-                {mode === 'register' && (
-                  <label className="flex min-h-11 items-start gap-3 text-sm text-slate-700">
-                    <input type="checkbox" required className="mt-0.5 h-5 w-5 shrink-0 accent-accent" />
-                    <span>
-                      Ik aanvaard de <Link to="/voorwaarden" className="font-semibold text-accent-dark underline">voorwaarden</Link>, met de verwerkersovereenkomst voor de gegevens van mijn huurders, en heb de <Link to="/privacy" className="font-semibold text-accent-dark underline">privacyverklaring</Link> gelezen.
-                    </span>
-                  </label>
-                )}
-
-                {error && (
-                  <p role="alert" className="rounded-xl bg-red-50 px-3 py-2.5 text-sm font-semibold text-red-700">{error}</p>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="relative mt-1 min-h-[3.25rem] rounded-full bg-gradient-to-b from-accent to-accent-dark text-sm font-bold text-white shadow-[0_6px_20px_-6px_rgba(79,70,229,0.6)] transition hover:brightness-110 active:scale-[0.99] disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                >
-                  {submitting ? 'Even geduld...' : mode === 'forgot' ? 'Verstuur reset-link' : mode === 'login' ? 'Inloggen' : 'Registreren'}
-                </button>
-              </form>
-              )}
-
-              {error && !showForm && (
-                <p role="alert" className="mt-4 rounded-xl bg-red-50 px-3 py-2.5 text-sm font-semibold text-red-700">{error}</p>
-              )}
-            </>
-          )}
-      </section>
-
+  const footer = (
+    <>
       {!success && (
         <p className="mt-4 text-center text-sm text-slate-600">
           {mode === 'login' ? 'Nog geen account?' : mode === 'register' ? 'Al een account?' : 'Toch weer weten?'}{' '}
@@ -245,19 +98,117 @@ export default function LoginPage() {
           <Link to="/privacy" className="inline-flex min-h-11 items-center underline-offset-2 hover:underline">Privacyverklaring</Link>
         </p>
       )}
-    </main>
-    </div>
+    </>
+  )
+
+  return (
+    <AuthLayout heading={heading} carded={showForm || !!success} footer={footer}>
+      {success ? (
+        <div className="mt-4 flex flex-col gap-4">
+          <p role="status" className={AUTH_SUCCESS}>{success}</p>
+          <button
+            type="button"
+            onClick={() => { setMode('login'); setSuccess(null) }}
+            className={AUTH_SOFT_BUTTON}
+          >
+            Terug naar inloggen
+          </button>
+        </div>
+      ) : (
+        <>
+          {showGoogle && (
+            <button type="button" onClick={handleGoogle} className={AUTH_WHITE_BUTTON}>
+              <GoogleMark />
+              Verder met Google
+              {lastUsed === 'google' && <LastUsedBadge />}
+            </button>
+          )}
+          {!showForm && (
+            <button type="button" onClick={() => setEmailOpen(true)} className={`${AUTH_SOFT_BUTTON} mt-3`}>
+              <Mail size={18} aria-hidden="true" />
+              Verder met e-mail
+              {lastUsed === 'email' && <LastUsedBadge />}
+            </button>
+          )}
+
+          {showForm && (
+            <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-4">
+              {mode === 'forgot' && (
+                <p className="-mt-2 text-sm text-slate-600">Vul je e-mailadres in, dan sturen we je een link om een nieuw wachtwoord te kiezen.</p>
+              )}
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="email" className="text-sm font-semibold text-slate-700">
+                  E-mail
+                </label>
+                <input
+                  id="email"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  required
+                  value={email}
+                  onChange={e => setEmail(e.target.value)}
+                  className={AUTH_INPUT}
+                />
+              </div>
+
+              {mode !== 'forgot' && (
+                <div className="flex flex-col gap-1.5">
+                  <div className="flex items-baseline justify-between">
+                    <label htmlFor="password" className="text-sm font-semibold text-slate-700">
+                      Wachtwoord
+                    </label>
+                    {mode === 'login' && resetPassword && (
+                      <button
+                        type="button"
+                        onClick={() => { setMode('forgot'); setError(null) }}
+                        className="-my-2 py-2 text-sm text-slate-600 hover:text-accent-dark hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                      >
+                        Wachtwoord vergeten?
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    id="password"
+                    type="password"
+                    autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                    minLength={mode === 'register' ? 8 : undefined}
+                    required
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                    className={AUTH_INPUT}
+                  />
+                  {mode === 'register' && <p className="text-xs text-slate-600">Minstens 8 tekens.</p>}
+                </div>
+              )}
+
+              {mode === 'register' && (
+                <label className="flex min-h-11 items-start gap-3 text-sm text-slate-700">
+                  <input type="checkbox" required className="mt-0.5 h-5 w-5 shrink-0 accent-accent" />
+                  <span>
+                    Ik aanvaard de <Link to="/voorwaarden" className="font-semibold text-accent-dark underline">voorwaarden</Link>, met de verwerkersovereenkomst voor de gegevens van mijn huurders, en heb de <Link to="/privacy" className="font-semibold text-accent-dark underline">privacyverklaring</Link> gelezen.
+                  </span>
+                </label>
+              )}
+
+              {error && <p role="alert" className={AUTH_ERROR}>{error}</p>}
+
+              <button type="submit" disabled={submitting} className={`${AUTH_PRIMARY_BUTTON} mt-1`}>
+                {submitting ? 'Even geduld...' : mode === 'forgot' ? 'Verstuur reset-link' : mode === 'login' ? 'Inloggen' : 'Registreren'}
+              </button>
+            </form>
+          )}
+
+          {error && !showForm && <p role="alert" className={`mt-4 ${AUTH_ERROR}`}>{error}</p>}
+        </>
+      )}
+    </AuthLayout>
   )
 }
 
 const LAST_AUTH_KEY = 'kotstart_last_auth'
 // Hidden until the Google provider is configured in Supabase, so customers never hit a provider error.
 const GOOGLE_ENABLED = import.meta.env.VITE_GOOGLE_AUTH === 'true'
-const PILL_CLASS =
-  'relative flex min-h-[3.25rem] w-full items-center justify-center gap-3 rounded-full text-[15px] font-semibold transition active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
-// text-base (16px) keeps iOS from zooming in on focus.
-const INPUT_CLASS =
-  'min-h-12 rounded-xl border border-slate-200 bg-white/90 px-3.5 text-base text-slate-900 outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/25'
 
 function LastUsedBadge() {
   return (
@@ -277,4 +228,3 @@ function GoogleMark() {
     </svg>
   )
 }
-
