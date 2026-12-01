@@ -49,6 +49,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw error
   }
 
+  async function signInWithGoogleIdToken(token: string, nonce: string) {
+    const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token, nonce })
+    if (error) throw error
+  }
+
   async function signOut() {
     const { error } = await supabase.auth.signOut()
     if (error) throw error
@@ -82,7 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     : undefined
 
   return (
-    <AuthContext.Provider value={{ user, loading, signIn, signUp, signInWithGoogle, signOut, updateEmail, updatePassword, resetPassword }}>
+    <AuthContext.Provider value={{ user, loading, signIn, signUp, signInWithGoogle, signInWithGoogleIdToken, signOut, updateEmail, updatePassword, resetPassword }}>
       {children}
     </AuthContext.Provider>
   )

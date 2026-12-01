@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { Mail } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
+import GoogleSignInButton from '../components/GoogleSignInButton'
 import { authErrorMessage } from '../lib/authErrors'
 import AuthLayout, { AUTH_ERROR, AUTH_INPUT, AUTH_PRIMARY_BUTTON, AUTH_SOFT_BUTTON, AUTH_SUCCESS, AUTH_WHITE_BUTTON } from '../components/AuthLayout'
 
 export default function LoginPage() {
-  const { user, loading, signIn, signUp, signInWithGoogle, resetPassword } = useAuth()
+  const { user, loading, signIn, signUp, signInWithGoogle, signInWithGoogleIdToken, resetPassword } = useAuth()
   const locationState = useLocation().state as { from?: unknown; mode?: unknown } | null
   const from = locationState?.from
   const [lastUsed] = useState(() => localStorage.getItem(LAST_AUTH_KEY))
@@ -19,6 +20,8 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  // Google's own button (our domain on the account chooser) unless its script cannot load.
+  const [gsiUnavailable, setGsiUnavailable] = useState(false)
 
   if (loading) {
     return (
@@ -59,6 +62,16 @@ export default function LoginPage() {
     try {
       localStorage.setItem(LAST_AUTH_KEY, 'google')
       await signInWithGoogle()
+    } catch (err) {
+      setError(authErrorMessage(err))
+    }
+  }
+
+  async function handleGoogleCredential(token: string, nonce: string) {
+    setError(null)
+    try {
+      localStorage.setItem(LAST_AUTH_KEY, 'google')
+      await signInWithGoogleIdToken(token, nonce)
     } catch (err) {
       setError(authErrorMessage(err))
     }
@@ -116,13 +129,22 @@ export default function LoginPage() {
         </div>
       ) : (
         <>
-          {showGoogle && (
+          {showGoogle && (GOOGLE_CLIENT_ID && !gsiUnavailable ? (
+            <div className="relative">
+              <GoogleSignInButton
+                clientId={GOOGLE_CLIENT_ID}
+                onCredential={(token, nonce) => { void handleGoogleCredential(token, nonce) }}
+                onUnavailable={() => setGsiUnavailable(true)}
+              />
+              {lastUsed === 'google' && <LastUsedBadge />}
+            </div>
+          ) : (
             <button type="button" onClick={handleGoogle} className={AUTH_WHITE_BUTTON}>
               <GoogleMark />
               Verder met Google
               {lastUsed === 'google' && <LastUsedBadge />}
             </button>
-          )}
+          ))}
           {!showForm && (
             <button type="button" onClick={() => setEmailOpen(true)} className={`${AUTH_SOFT_BUTTON} mt-3`}>
               <Mail size={18} aria-hidden="true" />
@@ -209,10 +231,12 @@ export default function LoginPage() {
 const LAST_AUTH_KEY = 'kotstart_last_auth'
 // Hidden until the Google provider is configured in Supabase, so customers never hit a provider error.
 const GOOGLE_ENABLED = import.meta.env.VITE_GOOGLE_AUTH === 'true'
+// With a client ID, Google's own button runs on our domain, so the account chooser names kotstart.be, not Supabase.
+const GOOGLE_CLIENT_ID: string | undefined = import.meta.env.VITE_GOOGLE_CLIENT_ID || undefined
 
 function LastUsedBadge() {
   return (
-    <span className="absolute -top-2 right-6 rounded-full bg-slate-900 px-2 py-0.5 text-xs font-semibold text-white">
+    <span className="pointer-events-none absolute -top-2 right-6 z-10 rounded-full bg-slate-900 px-2 py-0.5 text-xs font-semibold text-white">
       Laatst gebruikt
     </span>
   )

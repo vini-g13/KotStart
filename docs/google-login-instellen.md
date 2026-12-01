@@ -92,3 +92,13 @@ Zet daarna op de landingpage (`landing/index.html`, vraag "Werkt KotStart ook op
 4. Na akkoord kom je op het dashboard terecht. In Supabase › Authentication › Users staat de nieuwe gebruiker met provider Google.
 
 Gaat het mis met `redirect_uri_mismatch`, vergelijk dan de redirect-URI uit stap 4 letter voor letter. Er mag geen `/` achter `callback` staan.
+
+## Google-knop op ons eigen domein (geen Supabase-adres in het Google-scherm)
+
+Met `VITE_GOOGLE_CLIENT_ID` gebruikt de app de eigen knop van Google (Google Identity Services), en logt hij via `signInWithIdToken` in bij Supabase. Het Google-scherm noemt dan `app.kotstart.be` in plaats van `…supabase.co`.
+
+1. Google Cloud Console → Credentials → de Web OAuth-client → **Authorized JavaScript origins**: voeg `https://app.kotstart.be` toe (en eventueel `https://kotstart-production.up.railway.app`).
+2. Supabase → Authentication → Providers → Google: zorg dat deze Client ID bij **Client IDs** staat (dezelfde client volstaat).
+3. Railway: `railway variables --service "KotStart PWA" --set "VITE_GOOGLE_CLIENT_ID=<client-id>.apps.googleusercontent.com"` en opnieuw deployen. De Dockerfile geeft deze build-arg door.
+
+Laadt het script van Google niet (geblokkeerd, offline), dan valt de knop terug op de oude redirect-login.

@@ -7,6 +7,8 @@ interface AuthContextValue {
   signIn: (email: string, password: string) => Promise<void>
   signUp: (email: string, password: string) => Promise<void>
   signInWithGoogle: () => Promise<void>
+  // Google's own button hands us an ID token; Supabase turns it into a session without a redirect.
+  signInWithGoogleIdToken: (token: string, nonce: string) => Promise<void>
   signOut: () => Promise<void>
   updateEmail?: (email: string) => Promise<void>
   updatePassword?: (password: string) => Promise<void>
@@ -19,6 +21,7 @@ export const AuthContext = createContext<AuthContextValue>({
   signIn: async () => {},
   signUp: async () => {},
   signInWithGoogle: async () => {},
+  signInWithGoogleIdToken: async () => {},
   signOut: async () => {},
 })
 

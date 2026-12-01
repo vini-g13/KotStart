@@ -10,7 +10,7 @@ const mockAuth = {
   loading: false,
   signIn: vi.fn(),
   signUp: vi.fn(),
-  signInWithGoogle: vi.fn(),
+  signInWithGoogle: vi.fn(), signInWithGoogleIdToken: vi.fn(),
   signOut: vi.fn(),
   resetPassword: vi.fn(),
 }
