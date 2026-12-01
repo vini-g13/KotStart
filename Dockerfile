@@ -14,7 +14,8 @@ COPY package*.json ./
 RUN npm ci
 COPY . .
 # A failing test or type error stops the build, and Railway keeps the running deploy online.
-RUN npm run test:run
+# The tests expect the default flags (Google off, no Supabase), not the production build args.
+RUN VITE_GOOGLE_AUTH= VITE_GOOGLE_CLIENT_ID= VITE_DEMO_MODE= VITE_SUPABASE_URL= VITE_SUPABASE_ANON_KEY= npm run test:run
 RUN npm run build
 # The build must have produced the app itself, not an empty dist/.
 RUN test -s dist/index.html
