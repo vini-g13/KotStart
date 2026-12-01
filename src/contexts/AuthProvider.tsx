@@ -3,6 +3,7 @@ import type { User } from '@supabase/supabase-js'
 import { AuthContext } from './AuthContext'
 import { isDemoMode, isSupabaseConfigured, supabase } from '../lib/supabase'
 import { LEGAL_VERSION } from '../lib/legal'
+import { needsGoogleConsentRecord, recordGoogleConsent } from '../lib/consent'
 
 const DEMO_USER = { id: 'demo', email: 'demo@kotstart.be' } as User
 
@@ -13,9 +14,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!isSupabaseConfigured) return
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       setUser(session?.user ?? null)
       setLoading(false)
+      // Deferred: Supabase deadlocks when the callback itself awaits another auth call.
+      if (event === 'SIGNED_IN' && session?.user && needsGoogleConsentRecord(session.user)) {
+        setTimeout(() => { void recordGoogleConsent() }, 0)
+      }
     })
 
     return () => subscription.unsubscribe()

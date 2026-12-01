@@ -9,7 +9,12 @@ export const OPERATOR: { name: string | null; address: string | null; enterprise
   email: 'contact@kotstart.be',
 }
 
-export const LEGAL_VERSION = '2026-11-28'
+export const LEGAL_VERSION = '2026-12-01'
+
+/** Upper bound the contract (Art. 19) and the cleanup reminder use for tenant data after the lease ends. */
+export const TENANT_RETENTION_YEARS = 5
+/** Days after which a delegated inspection the landlord never reviewed is cleared (see cron migration). */
+export const UNREVIEWED_SUBMISSION_DAYS = 60
 export const isOperatorComplete = Object.values(OPERATOR).every(Boolean)
 export const operatorValue = (value: string | null) => value ?? '[nog in te vullen]'
 
@@ -49,7 +54,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
   {
     title: 'Welke gegevens over huurders (in opdracht van de verhuurder)',
     bullets: [
-      'Identiteit en contact: naam, geboortedatum, e-mail, telefoon, domicilieadres, onderwijsinstelling en studentennummer.',
+      'Identiteit en contact: naam, geboortedatum, e-mail, telefoon, domicilieadres, onderwijsinstelling en studentennummer. De geboortedatum is nodig om te weten of een ouder of voogd mee moet tekenen.',
       'Bij minderjarige huurders: naam en contactgegevens van een ouder of voogd.',
       'Een pasfoto als de verhuurder die toevoegt (niet verplicht).',
       'Het huurcontract, de handtekeningen en de plaatsbeschrijving met foto’s van de kamer.',
@@ -72,7 +77,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     bullets: [
       'Supabase: database, aanmelding en bestandsopslag. Servers in Frankfurt (Duitsland).',
       'Railway: hosting van de app. Servers in Amsterdam (Nederland).',
-      'Resend: verzending van e-mails (contracten en links). Resend is een Amerikaans bedrijf; doorgifte buiten de EER gebeurt op basis van de standaardcontractbepalingen van de Europese Commissie.',
+      'Resend: verzending van e-mails (contracten en links). Resend is een Amerikaans bedrijf; doorgifte buiten de EER gebeurt op basis van de standaardcontractbepalingen van de Europese Commissie. Resend bewaart verstuurde e-mails, met bijlage, een beperkte tijd in zijn eigen logboek.',
       'Google, alleen als je zelf kiest om met Google aan te melden.',
       'De Belgische gezondheidsindex halen we op bij Statbel. Daarbij worden geen persoonsgegevens gedeeld.',
     ],
@@ -81,8 +86,9 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     title: 'Hoelang we gegevens bewaren',
     bullets: [
       'Zolang je account bestaat. Verwijder je je account, dan wissen we meteen alle gegevens en bestanden uit onze productiedatabase. Kopieën in back-ups verdwijnen wanneer die back-ups volgens de vaste cyclus van onze hostingpartner worden overschreven.',
-      'Delegatielinks voor een plaatsbeschrijving verlopen na 30 dagen.',
-      'Als verhuurder bepaal jij hoelang je huurcontracten en plaatsbeschrijvingen bijhoudt. Bewaar ze niet langer dan nodig, bijvoorbeeld tot alle rechten en plichten uit de huur zijn afgehandeld.',
+      `Delegatielinks voor een plaatsbeschrijving verlopen na 30 dagen. Een ingevulde plaatsbeschrijving die de verhuurder na ${UNREVIEWED_SUBMISSION_DAYS} dagen nog niet beoordeelde, wissen we automatisch. Een afgewezen inzending wissen we meteen.`,
+      'Het logboek van verstuurde e-mails wissen we elke dag automatisch na 24 uur.',
+      `Als verhuurder bepaal jij hoelang je huurcontracten en plaatsbeschrijvingen bijhoudt. Bewaar ze niet langer dan nodig: tot alle rechten en plichten uit de huur zijn afgehandeld, en niet langer dan ${TENANT_RETENTION_YEARS} jaar na het einde van de huur. KotStart toont je welke contracten die termijn voorbij zijn, zodat je ze kunt opruimen.`,
     ],
   },
   {
@@ -100,7 +106,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
   {
     title: 'Je rechten',
     bullets: [
-      'Inzage en overdraagbaarheid: download al je gegevens als bestand via Account › Mijn gegevens downloaden.',
+      'Inzage en overdraagbaarheid: download al je gegevens via Account › Mijn gegevens downloaden. Foto’s en handtekeningen zitten erbij als downloadlinks die 7 dagen geldig zijn.',
       'Verbetering: pas je gegevens aan in de app.',
       'Wissing: verwijder je account via Account › Account verwijderen.',
       `Beperking en bezwaar: stuur een mail naar ${contact}. We antwoorden binnen een maand.`,

@@ -985,9 +985,39 @@ export async function getAdminStats(): Promise<AdminStats> {
 
 const EXPORT_TABLES =['properties', 'rooms', 'students', 'contracts', 'inspections', 'inspection_items', 'inspection_templates', 'inspection_tokens', 'school_years'] as const
 
+const EXPORT_LINK_SECONDS = 7 * 24 * 60 * 60
+
+/** Every storage:// reference anywhere in the exported rows (photos, signatures, inspection items). */
+export function collectStorageReferences(value: unknown, found = new Set<string>()): Set<string> {
+  if (typeof value === 'string') {
+    if (parseStorageReference(value)) found.add(value)
+  } else if (Array.isArray(value)) {
+    value.forEach(item => collectStorageReferences(item, found))
+  } else if (value && typeof value === 'object') {
+    Object.values(value).forEach(item => collectStorageReferences(item, found))
+  }
+  return found
+}
+
+/** Download links for the export, valid a week. RLS on storage only signs the owner's own files. */
+async function signExportFiles(references: Set<string>): Promise<Array<{ reference: string; url: string | null }>> {
+  const byBucket = new Map<string, string[]>()
+  for (const reference of references) {
+    const ref = parseStorageReference(reference)!
+    byBucket.set(ref.bucket, [...(byBucket.get(ref.bucket) ?? []), ref.path])
+  }
+  const files: Array<{ reference: string; url: string | null }> = []
+  for (const [bucket, paths] of byBucket) {
+    const { data, error } = await supabase.storage.from(bucket).createSignedUrls(paths, EXPORT_LINK_SECONDS)
+    if (error) throw error
+    paths.forEach((path, index) => files.push({ reference: `storage://${bucket}/${path}`, url: data?.[index]?.signedUrl ?? null }))
+  }
+  return files
+}
+
 /**
  * AVG art. 15/20: everything stored for this landlord as one JSON document. RLS limits every select
- * to the owner's own rows. shortcut: photos and signatures appear as storage:// references, not files.
+ * to the owner's own rows. Photos and signatures come along as download links valid for 7 days.
  */
 export async function exportMyData(): Promise<Record<string, unknown>> {
   const exportedAt = new Date().toISOString()
@@ -1000,11 +1030,16 @@ export async function exportMyData(): Promise<Record<string, unknown>> {
     if (error) throw error
     return [table, data] as const
   }))
+  const rows = Object.fromEntries(tables)
   return {
     exportedAt,
     account: user ? { id: user.id, email: user.email, createdAt: user.created_at, lastSignInAt: user.last_sign_in_at, metadata: user.user_metadata } : null,
     landlordProfile: await getLandlordProfile(),
-    ...Object.fromEntries(tables),
+    ...rows,
+    files: {
+      note: 'Downloadlinks voor foto’s en handtekeningen. Ze zijn 7 dagen geldig vanaf exportedAt.',
+      links: await signExportFiles(collectStorageReferences(rows)),
+    },
   }
 }
 

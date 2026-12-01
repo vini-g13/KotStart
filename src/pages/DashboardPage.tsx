@@ -6,9 +6,10 @@ import StudentRow from './components/StudentRow'
 import EmptyState from './components/EmptyState'
 import { PROPERTIES } from '../lib/mockData'
 import { isSupabaseConfigured } from '../lib/supabase'
-import { currentSchoolYear, getDashboardRowsData, getLandlordProfile, getProperties, getPropertyDelegation, getSchoolYears, isLandlordProfileComplete, pickSchoolYear } from '../lib/data'
+import { currentSchoolYear, getContracts, getDashboardRowsData, getLandlordProfile, getProperties, getPropertyDelegation, getSchoolYears, isLandlordProfileComplete, pickSchoolYear } from '../lib/data'
 import type { Property, StudentDashboardRow } from '../types'
 import { SkeletonRows } from '../components/ui/Skeleton'
+import { contractsPastRetention } from '../lib/retention'
 
 type SortKey = 'student' | 'room'
 type SortDir = 'asc' | 'desc'
@@ -172,6 +173,14 @@ export default function DashboardPage() {
     storePropertyId(id)
   }
 
+  // Storage limitation reminder; the cleanup itself lives on /account.
+  const [pastRetention, setPastRetention] = useState(0)
+  useEffect(() => {
+    let cancelled = false
+    getContracts().then(c => { if (!cancelled) setPastRetention(contractsPastRetention(c).length) }).catch(() => undefined)
+    return () => { cancelled = true }
+  }, [])
+
   return (
     <AppShell
       schoolYear={schoolYear}
@@ -208,6 +217,21 @@ export default function DashboardPage() {
               className="shrink-0 rounded-lg bg-amber-100 px-3 py-1.5 text-xs font-bold text-amber-900 hover:bg-amber-200 transition-colors"
             >
               Profiel invullen
+            </button>
+          </div>
+        )}
+
+        {pastRetention > 0 && (
+          <div className="mx-4 mt-3 rounded-xl border border-slate-200 bg-white/70 px-4 py-3 flex items-center justify-between gap-3">
+            <span className="text-sm text-slate-700">
+              {pastRetention === 1 ? '1 oud contract is' : `${pastRetention} oude contracten zijn`} de bewaartermijn voorbij.
+            </span>
+            <button
+              type="button"
+              onClick={() => navigate('/account')}
+              className="shrink-0 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-800 hover:bg-slate-200 transition-colors"
+            >
+              Opruimen
             </button>
           </div>
         )}
