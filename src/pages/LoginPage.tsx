@@ -129,7 +129,7 @@ export default function LoginPage() {
         </div>
       ) : (
         <>
-          {showGoogle && (GOOGLE_CLIENT_ID && !gsiUnavailable ? (
+          {showGoogle && (GOOGLE_CLIENT_ID && !gsiUnavailable && !inAppContext() ? (
             <div className="relative">
               <GoogleSignInButton
                 clientId={GOOGLE_CLIENT_ID}
@@ -233,6 +233,20 @@ const LAST_AUTH_KEY = 'kotstart_last_auth'
 const GOOGLE_ENABLED = import.meta.env.VITE_GOOGLE_AUTH === 'true'
 // With a client ID, Google's own button runs on our domain, so the account chooser names kotstart.be, not Supabase.
 const GOOGLE_CLIENT_ID: string | undefined = import.meta.env.VITE_GOOGLE_CLIENT_ID || undefined
+
+// Google's button signs in through a popup, and Google refuses that popup ("deze browser of app is mogelijk
+// niet veilig") inside the installed PWA and the built-in browsers of apps (Gmail, Outlook, WhatsApp, ...).
+// There the full-page redirect still works, so those visitors get the redirect login instead.
+function inAppContext() {
+  if (typeof window === 'undefined') return false
+  const standalone = window.matchMedia?.('(display-mode: standalone)').matches
+    || (navigator as Navigator & { standalone?: boolean }).standalone === true
+  const ua = navigator.userAgent
+  const inAppBrowser = /FBAN|FBAV|FB_IAB|Instagram|LinkedInApp|WhatsApp|Line\/|Snapchat|Twitter|GSA\/|Outlook|; wv\)|Claude/i.test(ua)
+    // iOS apps embed WebKit without the "Safari/" token that real Safari and Chrome on iOS send.
+    || (/iPhone|iPad|iPod/.test(ua) && !/Safari\//.test(ua))
+  return standalone || inAppBrowser
+}
 
 function LastUsedBadge() {
   return (
