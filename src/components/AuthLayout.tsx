@@ -2,35 +2,42 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 // One frame for every sign-in screen: the room photo top to bottom, the logo, and the controls low in thumb reach.
-export default function AuthLayout({ heading, carded, children, footer }: {
+// Every state (buttons, e-mail form, register, reset) floats on the photo the same way: no card, on any screen size.
+export default function AuthLayout({ heading, showHeading, children, footer }: {
   heading: string
-  // Forms and messages sit on the frosted card so they stay readable; bare buttons float on the photo with the heading hidden.
-  carded: boolean
+  // Forms and messages show the heading under the logo; the bare button screen keeps it for screen readers only.
+  showHeading: boolean
   children?: ReactNode
-  // Lines under the card; the plain voorwaarden/privacy links when left out.
+  // Lines under the controls; the plain voorwaarden/privacy links when left out.
   footer?: ReactNode
 }) {
   return (
-    <div className="relative min-h-[100dvh] overflow-hidden">
-      {/* Wide screens: a blurred copy of the room fills the whole viewport, so the portrait art never leaves bare edges. */}
-      <img
-        src="/art/login-room.webp"
-        alt=""
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 hidden h-full w-full scale-110 object-cover object-[50%_30%] opacity-70 blur-2xl sm:block"
-      />
-      {/* The room fills the page top to bottom; on wide screens its sides fade into the blurred copy. */}
-      <div className="pointer-events-none absolute inset-0 mx-auto sm:max-w-4xl sm:[mask-image:linear-gradient(to_right,transparent,#000_22%,#000_78%,transparent)] sm:portrait:max-w-none sm:portrait:[mask-image:none]">
+    <div className="relative min-h-[100dvh]">
+      {/* Fixed to the viewport, so the photo never stretches or repeats when a longer form makes the page scroll. */}
+      <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden bg-white">
+        {/* Wide screens: a blurred copy of the room fills the whole viewport, so the portrait art never leaves bare edges. */}
         <img
           src="/art/login-room.webp"
           alt=""
-          width={720}
-          height={964}
-          className="h-full w-full object-cover object-[50%_35%]"
+          className="absolute inset-0 hidden h-full w-full scale-110 object-cover object-[50%_30%] opacity-70 blur-2xl sm:block"
+        />
+        {/* The room fills the page top to bottom; on wide screens its sides fade into the blurred copy. */}
+        <div className="absolute inset-0 mx-auto sm:max-w-4xl sm:[mask-image:linear-gradient(to_right,transparent,#000_22%,#000_78%,transparent)] sm:portrait:max-w-none sm:portrait:[mask-image:none]">
+          <img
+            src="/art/login-room.webp"
+            alt=""
+            width={720}
+            height={964}
+            className="h-full w-full object-cover object-[50%_35%]"
+          />
+        </div>
+        {/* Soft light veil behind the logo and controls, so they read well on the photo; taller once a form is open. */}
+        <div
+          className={`absolute inset-x-0 bottom-0 bg-gradient-to-t transition-[height] duration-300 ${
+            showHeading ? 'h-[85%] from-white/95 via-white/75 to-transparent' : 'h-3/5 from-white/85 via-white/50 to-transparent'
+          }`}
         />
       </div>
-      {/* Soft light veil behind the logo and buttons, so they read well on the photo. */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-white/85 via-white/50 to-transparent" />
 
       <main
         className="relative mx-auto flex min-h-[100dvh] w-full max-w-sm flex-col px-5"
@@ -38,12 +45,12 @@ export default function AuthLayout({ heading, carded, children, footer }: {
       >
         <div className="flex-1" />
 
-        <section className={carded ? 'glass rounded-3xl p-5 sm:p-6' : ''}>
-          <div className={`flex items-center justify-center gap-2 ${carded ? 'mb-5' : 'mb-8'}`}>
+        <section>
+          <div className={`flex items-center justify-center gap-2 ${showHeading ? 'mb-4' : 'mb-8'}`}>
             <img src="/favicon.svg" alt="" width={30} height={30} className="h-[30px] w-[30px]" />
             <span className="text-[28px] font-bold tracking-tight text-slate-900">KotStart</span>
           </div>
-          <h1 className={carded ? 'mb-1 text-xl font-bold tracking-tight text-slate-900' : 'sr-only'}>{heading}</h1>
+          <h1 className={showHeading ? 'mb-3 text-center text-lg font-bold tracking-tight text-slate-900' : 'sr-only'}>{heading}</h1>
           {children}
         </section>
 

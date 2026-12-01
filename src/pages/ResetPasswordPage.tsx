@@ -68,7 +68,7 @@ export default function ResetPasswordPage() {
 
   if (!updatePassword || sessionError) {
     return (
-      <AuthLayout heading={sessionError ? 'Link verlopen' : 'Demo-modus'} carded>
+      <AuthLayout heading={sessionError ? 'Link verlopen' : 'Demo-modus'} showHeading>
         <p className="mt-2 text-sm text-slate-600">
           {sessionError
             ? 'De reset-link is ongeldig of verlopen. Vraag een nieuwe aan.'
@@ -87,7 +87,7 @@ export default function ResetPasswordPage() {
 
   if (!sessionReady) {
     return (
-      <AuthLayout heading="Nieuw wachtwoord instellen" carded={false}>
+      <AuthLayout heading="Nieuw wachtwoord instellen" showHeading={false}>
         <p role="status" className="text-center text-sm font-semibold text-slate-600">Sessie verifiëren...</p>
       </AuthLayout>
     )
@@ -120,7 +120,7 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <AuthLayout heading="Nieuw wachtwoord instellen" carded>
+    <AuthLayout heading="Nieuw wachtwoord instellen" showHeading>
       {success ? (
         <p role="status" className={`mt-4 ${AUTH_SUCCESS}`}>
           Wachtwoord succesvol gewijzigd. Je wordt doorgestuurd...

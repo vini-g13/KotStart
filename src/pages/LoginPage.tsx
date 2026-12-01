@@ -22,7 +22,7 @@ export default function LoginPage() {
 
   if (loading) {
     return (
-      <AuthLayout heading="Inloggen" carded={false}>
+      <AuthLayout heading="Inloggen" showHeading={false}>
         <p role="status" className="text-center text-sm font-semibold text-slate-600">Laden...</p>
       </AuthLayout>
     )
@@ -102,7 +102,7 @@ export default function LoginPage() {
   )
 
   return (
-    <AuthLayout heading={heading} carded={showForm || !!success} footer={footer}>
+    <AuthLayout heading={heading} showHeading={showForm || !!success} footer={footer}>
       {success ? (
         <div className="mt-4 flex flex-col gap-4">
           <p role="status" className={AUTH_SUCCESS}>{success}</p>
