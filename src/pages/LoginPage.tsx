@@ -145,6 +145,7 @@ export default function LoginPage() {
               {lastUsed === 'google' && <LastUsedBadge />}
             </button>
           ))}
+          {showGoogle && inAppBrowser() && <OpenInBrowserHint />}
           {!showForm && (
             <button type="button" onClick={() => setEmailOpen(true)} className={`${AUTH_SOFT_BUTTON} mt-3`}>
               <Mail size={18} aria-hidden="true" />
@@ -241,11 +242,38 @@ function inAppContext() {
   if (typeof window === 'undefined') return false
   const standalone = window.matchMedia?.('(display-mode: standalone)').matches
     || (navigator as Navigator & { standalone?: boolean }).standalone === true
+  return standalone || inAppBrowser()
+}
+
+// The built-in browser of another app. Google may refuse even the redirect login there, so we also point to Safari/Chrome.
+function inAppBrowser() {
+  if (typeof navigator === 'undefined') return false
   const ua = navigator.userAgent
-  const inAppBrowser = /FBAN|FBAV|FB_IAB|Instagram|LinkedInApp|WhatsApp|Line\/|Snapchat|Twitter|GSA\/|Outlook|; wv\)|Claude/i.test(ua)
+  // iPadOS reports itself as a Mac; touch support gives it away.
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)
+  return /FBAN|FBAV|FB_IAB|Instagram|LinkedInApp|WhatsApp|Line\/|Snapchat|Twitter|GSA\/|Outlook|; wv\)|Claude/i.test(ua)
     // iOS apps embed WebKit without the "Safari/" token that real Safari and Chrome on iOS send.
-    || (/iPhone|iPad|iPod/.test(ua) && !/Safari\//.test(ua))
-  return standalone || inAppBrowser
+    || (ios && !/Safari\//.test(ua))
+}
+
+function OpenInBrowserHint() {
+  const [copied, setCopied] = useState(false)
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(window.location.origin + '/login')
+      setCopied(true)
+    } catch {
+      setCopied(false)
+    }
+  }
+  return (
+    <p className="mt-2 text-center text-xs leading-5 text-slate-600">
+      Lukt inloggen met Google niet? Open deze pagina in Safari of Chrome.{' '}
+      <button type="button" onClick={() => { void copy() }} className="-my-2 py-2 font-semibold text-accent-dark underline underline-offset-2">
+        {copied ? 'Link gekopieerd' : 'Kopieer link'}
+      </button>
+    </p>
+  )
 }
 
 function LastUsedBadge() {
