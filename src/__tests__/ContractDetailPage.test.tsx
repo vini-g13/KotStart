@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 import ContractDetailPage from '../pages/ContractDetailPage'
@@ -10,6 +10,7 @@ vi.mock('../components/SignatureModal', () => ({ default: () => <div role="dialo
 vi.mock('../lib/pdfDocuments', async () => ({
   ...(await vi.importActual<typeof import('../lib/pdfDocuments')>('../lib/pdfDocuments')),
   generateContractPdfBase64: vi.fn(async () => 'JVBERi0='),
+  htmlToPdfBlob: vi.fn(async () => new Blob(['%PDF'], { type: 'application/pdf' })),
 }))
 
 vi.mock('../lib/data', async () => {
@@ -36,17 +37,6 @@ function renderPage(initialPath = '/contracts/c1', state?: unknown) {
 }
 
 describe('ContractDetailPage', () => {
-  function mockPrintWindow() {
-    const print = vi.fn()
-    const write = vi.fn()
-    vi.spyOn(window, 'open').mockReturnValue({
-      document: { open: vi.fn(), write, close: vi.fn() },
-      focus: vi.fn(),
-      print,
-    } as unknown as Window)
-    return { print, write }
-  }
-
   it('toont student, kamer en contractgegevens', async () => {
     renderPage()
 
@@ -252,13 +242,19 @@ describe('ContractDetailPage', () => {
     expect(screen.getByText('Renew route')).toBeInTheDocument()
   })
 
-  it('maakt een printbaar contractdocument', async () => {
-    const { write } = mockPrintWindow()
+  it('toont het contract in een voorbeeldvenster binnen de app, dat sluit met de X', async () => {
     renderPage()
 
     fireEvent.click(await screen.findByRole('button', { name: /pdf maken/i }))
 
-    expect(write).toHaveBeenCalledWith(expect.stringContaining('HUUROVEREENKOMST STUDENTENKAMER'))
+    const dialog = await screen.findByRole('dialog', { name: /huurovereenkomst/i })
+    const frame = dialog.querySelector('iframe') as HTMLIFrameElement
+    expect(frame.getAttribute('srcdoc')).toContain('HUUROVEREENKOMST STUDENTENKAMER')
+    expect(screen.getByRole('button', { name: /inzoomen/i })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /sluiten/i }))
+    window.dispatchEvent(new PopStateEvent('popstate'))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /huurovereenkomst/i })).not.toBeInTheDocument())
   })
 
   it('redirect naar dashboard bij onbekend contract', async () => {

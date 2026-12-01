@@ -6,7 +6,8 @@ import { cn } from '../lib/cn'
 import { useDialog } from '../lib/useDialog'
 import { formatAddress } from '../lib/residence'
 import type { Contract, Inspection, InspectionItem, LandlordProfile, Property, Room, Student } from '../types'
-import { generateContractHtml, generateContractPdfBase64, printContractDocument, signatoryFor } from '../lib/pdfDocuments'
+import { generateContractHtml, generateContractPdfBase64, signatoryFor } from '../lib/pdfDocuments'
+import DocumentPreview, { pdfFilename } from '../components/DocumentPreview'
 import SignatureModal from '../components/SignatureModal'
 import { isMinor } from './wizard/types'
 import { formatEuro } from '../lib/format'
@@ -47,6 +48,8 @@ export default function ContractDetailPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [showSignatureModal, setShowSignatureModal] = useState(false)
+  // The contract shown in the in-app preview (null = closed).
+  const [previewHtml, setPreviewHtml] = useState<string | null>(null)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   // A renewal shares its student with the earlier contract: deleting it keeps the student.
   const [keepsStudent, setKeepsStudent] = useState(false)
@@ -326,7 +329,7 @@ export default function ContractDetailPage() {
               <ActionButton
                 label="PDF maken"
                 icon={Download}
-                onClick={() => printContractDocument({
+                onClick={() => setPreviewHtml(generateContractHtml({
                   contract,
                   room,
                   student,
@@ -338,7 +341,7 @@ export default function ContractDetailPage() {
                   landlordSignatureDataUrl,
                   studentSignatureDataUrl,
                   secondStudentSignatureDataUrl,
-                })}
+                }))}
               />
             </div>
           </section>
@@ -460,6 +463,14 @@ export default function ContractDetailPage() {
         </div>
       </main>
 
+      {previewHtml && (
+        <DocumentPreview
+          html={previewHtml}
+          title={`Huurovereenkomst ${student.firstName} ${student.lastName}`}
+          filename={pdfFilename('huurovereenkomst', student.firstName, student.lastName)}
+          onClose={() => setPreviewHtml(null)}
+        />
+      )}
       {showSignatureModal && (
         <SignatureModal
           tenantLabels={signatureParties}

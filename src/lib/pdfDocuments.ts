@@ -427,33 +427,32 @@ Opgemaakt te ${escapeHtml(signingPlace)}, in twee originelen. Elke partij erkent
 </html>`
 }
 
-function openPrintableDocument(_title: string, html: string) {
-  const printWindow = window.open('', '_blank')
-  if (!printWindow) return
-
-  printWindow.document.open()
-  printWindow.document.write(html)
-  printWindow.document.close()
-  printWindow.focus()
-  window.setTimeout(() => printWindow.print(), 250)
-}
-
-export function printContractDocument(bundle: ContractBundle) {
-  openPrintableDocument(
-    `Contract ${bundle.student.firstName} ${bundle.student.lastName}`,
-    generateContractHtml(bundle),
-  )
-}
-
 /**
  * Generates a PDF from the contract HTML and returns it as a base64 string.
  * Uses html2pdf.js (client-side, no server needed).
  */
 export async function generateContractPdfBase64(bundle: ContractBundle, options?: { isConcept?: boolean }): Promise<string> {
+  const blob = await htmlToPdfBlob(generateContractHtml(bundle, options))
+  // Convert blob to base64
+  return await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      const result = reader.result as string
+      // Strip the data URL prefix (e.g. "data:application/pdf;base64,")
+      resolve(result.split(',')[1])
+    }
+    reader.onerror = reject
+    reader.readAsDataURL(blob)
+  })
+}
+
+/**
+ * Renders a full HTML document (contract or plaatsbeschrijving) to an A4 PDF.
+ * Uses html2pdf.js (client-side, no server needed).
+ */
+export async function htmlToPdfBlob(html: string): Promise<Blob> {
   // Dynamically import to avoid SSR issues
   const html2pdf = (await import('html2pdf.js')).default
-
-  const html = generateContractHtml(bundle, options)
 
   // Render the full HTML document inside a hidden, on-screen iframe. An off-screen
   // (-9999px) container or a bare <div> with innerHTML makes html2canvas capture a
@@ -471,7 +470,7 @@ export async function generateContractPdfBase64(bundle: ContractBundle, options?
     doc.write(html)
     doc.close()
 
-    // Wait for the iframe document (and its inline signature images) to be ready,
+    // Wait for the iframe document (and its inline images) to be ready,
     // otherwise html2canvas can snapshot before layout/paint and produce a blank PDF.
     await new Promise<void>(resolve => {
       const finish = () => window.setTimeout(resolve, 250)
@@ -479,12 +478,11 @@ export async function generateContractPdfBase64(bundle: ContractBundle, options?
       else iframe.contentWindow!.addEventListener('load', finish, { once: true })
     })
 
-    const blob: Blob = await html2pdf()
+    return await html2pdf()
       .set({
         // 20mm = 2cm on every side, applied per page (matches the print path's
         // @page margin). The body has no padding, so this is the only margin.
         margin: 20,
-        filename: `huurovereenkomst_${bundle.student.firstName}_${bundle.student.lastName}.pdf`,
         // PNG (lossless) instead of JPEG: JPEG's chroma subsampling introduces
         // colour noise (greens/purples/pinks) at the sharp white/black edges of
         // text and margins — PNG keeps the background pure white and text pure black.
@@ -510,18 +508,6 @@ export async function generateContractPdfBase64(bundle: ContractBundle, options?
       // none of the page-break-inside rules above ever take effect).
       .from(doc.documentElement)
       .output('blob')
-
-    // Convert blob to base64
-    return await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader()
-      reader.onload = () => {
-        const result = reader.result as string
-        // Strip the data URL prefix (e.g. "data:application/pdf;base64,")
-        resolve(result.split(',')[1])
-      }
-      reader.onerror = reject
-      reader.readAsDataURL(blob)
-    })
   } finally {
     document.body.removeChild(iframe)
   }
@@ -599,6 +585,3 @@ export function generateInspectionHtml({ title, type, createdAt, overviewPhotoUr
   return `<!doctype html><html lang="nl"><head><meta charset="utf-8"/><title>${escapeHtml(title)}</title><style>html,body{background:#fff;}@media print{@page{size:A4;margin:2cm;}main{margin:0 !important;}button{display:none;}}</style></head><body>${body}</body></html>`
 }
 
-export function printInspectionDocument(data: InspectionDocumentData) {
-  openPrintableDocument(data.title, generateInspectionHtml(data))
-}

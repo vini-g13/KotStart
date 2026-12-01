@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ClipboardList, Download } from 'lucide-react'
 import { getContractBundleData, getInspectionData } from '../lib/data'
-import { formatMeterValue, printInspectionDocument, type InspectionDocumentData } from '../lib/pdfDocuments'
+import { formatMeterValue, generateInspectionHtml, type InspectionDocumentData } from '../lib/pdfDocuments'
+import DocumentPreview, { pdfFilename } from '../components/DocumentPreview'
 import { cn } from '../lib/cn'
 import type { Inspection, InspectionItem } from '../types'
 import { SkeletonDetail } from '../components/ui/Skeleton'
@@ -37,8 +38,8 @@ function itemBadge(item: InspectionItem): { label: string; colorClass: string } 
   return { label: CONDITION_LABEL[condition], colorClass: CONDITION_COLOR[condition] }
 }
 
-function printInspection(inspection: Inspection, items: InspectionItem[], title: string, parties?: InspectionDocumentData['parties']) {
-  printInspectionDocument({
+function inspectionHtml(inspection: Inspection, items: InspectionItem[], title: string, parties?: InspectionDocumentData['parties']) {
+  return generateInspectionHtml({
     title,
     parties,
     type: inspection.type,
@@ -64,6 +65,7 @@ export default function InspectionDetailPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [parties, setParties] = useState<InspectionDocumentData['parties']>()
+  const [preview, setPreview] = useState<{ html: string; title: string } | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -204,7 +206,7 @@ export default function InspectionDetailPage() {
 
           <button
             type="button"
-            onClick={() => printInspection(inspection, items, typeLabel, parties)}
+            onClick={() => setPreview({ html: inspectionHtml(inspection, items, typeLabel, parties), title: typeLabel })}
             className="btn-primary flex items-center justify-center gap-2 px-4 py-3 text-sm"
           >
             <Download size={16} />
@@ -212,6 +214,14 @@ export default function InspectionDetailPage() {
           </button>
         </div>
       </main>
+      {preview && (
+        <DocumentPreview
+          html={preview.html}
+          title={preview.title}
+          filename={pdfFilename(preview.title)}
+          onClose={() => setPreview(null)}
+        />
+      )}
     </div>
   )
 }
