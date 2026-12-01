@@ -31,14 +31,14 @@ export function securityHeaders() {
   const sb = supabaseOrigins()
   const csp = [
     "default-src 'self'",
-    "script-src 'self'",
-    "style-src 'self' 'unsafe-inline'",
+    "script-src 'self' https://accounts.google.com/gsi/client",
+    "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
     "font-src 'self'",
     `img-src 'self' data: blob: ${sb.https}`,
-    `connect-src 'self' ${sb.https} ${sb.wss}`,
+    `connect-src 'self' ${sb.https} ${sb.wss} https://accounts.google.com/gsi/`,
     "worker-src 'self'",
     "manifest-src 'self'",
-    "frame-src 'self' about: blob:",
+    "frame-src 'self' about: blob: https://accounts.google.com/gsi/",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -50,10 +50,12 @@ export function securityHeaders() {
     [process.env.CSP_REPORT_ONLY === 'true' ? 'Content-Security-Policy-Report-Only' : 'Content-Security-Policy']: csp,
     'Strict-Transport-Security': 'max-age=15552000',
     'X-Content-Type-Options': 'nosniff',
-    'Referrer-Policy': 'no-referrer',
+    // Google's sign-in button checks the page origin via the referrer; no-referrer makes it refuse.
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
     'Permissions-Policy': 'camera=(self), microphone=(), geolocation=(), payment=()',
     'X-Frame-Options': 'DENY',
-    'Cross-Origin-Opener-Policy': 'same-origin',
+    // allow-popups: the Google sign-in popup must be able to report back to this page.
+    'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
   }
 }
 

@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { Mail } from 'lucide-react'
 import { useAuth } from '../contexts/AuthContext'
 import { authErrorMessage } from '../lib/authErrors'
+import { createNonce, GOOGLE_CLIENT_ID, loadGoogleIdentity } from '../lib/googleSignIn'
 
 export default function LoginPage() {
   const { user, loading, signIn, signUp, signInWithGoogle, resetPassword } = useAuth()
@@ -50,11 +51,11 @@ export default function LoginPage() {
     }
   }
 
-  async function handleGoogle() {
+  async function handleGoogle(idToken: string, nonce: string) {
     setError(null)
     try {
       localStorage.setItem(LAST_AUTH_KEY, 'google')
-      await signInWithGoogle()
+      await signInWithGoogle(idToken, nonce)
     } catch (err) {
       setError(authErrorMessage(err))
     }
@@ -114,15 +115,13 @@ export default function LoginPage() {
           ) : (
             <>
               {showGoogle && (
-                <button
-                  type="button"
-                  onClick={handleGoogle}
-                  className="relative mt-5 flex min-h-12 w-full items-center justify-center gap-3 rounded-xl border border-slate-200 bg-white text-[15px] font-semibold text-slate-900 shadow-sm transition hover:border-slate-300 hover:shadow active:scale-[0.99] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                >
-                  <GoogleMark />
-                  Verder met Google
+                <div className="relative mt-5">
+                  <GoogleButton
+                    onToken={handleGoogle}
+                    onLoadError={() => setError('Aanmelden met Google lukt nu niet. Probeer het later opnieuw of meld je aan met e-mail.')}
+                  />
                   {lastUsed === 'google' && <LastUsedBadge />}
-                </button>
+                </div>
               )}
               {showGoogle && (
                 <p className="mt-2 text-center text-xs text-slate-500">
@@ -244,28 +243,49 @@ export default function LoginPage() {
 }
 
 const LAST_AUTH_KEY = 'kotstart_last_auth'
-// Hidden until the Google provider is configured in Supabase, so customers never hit a provider error.
-const GOOGLE_ENABLED = import.meta.env.VITE_GOOGLE_AUTH === 'true'
+// Hidden until a Google client ID is configured, so customers never hit a provider error.
+const GOOGLE_ENABLED = Boolean(GOOGLE_CLIENT_ID)
 // text-base (16px) keeps iOS from zooming in on focus.
 const INPUT_CLASS =
   'min-h-12 rounded-xl border border-slate-200 bg-white/90 px-3.5 text-base text-slate-900 outline-none transition focus:border-accent focus:ring-4 focus:ring-accent/25'
 
 function LastUsedBadge() {
   return (
-    <span className="absolute -top-2 right-3 rounded-full bg-slate-900 px-2 py-0.5 text-xs font-semibold text-white">
+    <span className="absolute -top-2 right-3 z-10 rounded-full bg-slate-900 px-2 py-0.5 text-xs font-semibold text-white">
       Laatst gebruikt
     </span>
   )
 }
 
-function GoogleMark() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
-      <path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.9z" />
-      <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
-      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />
-      <path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z" />
-    </svg>
-  )
+// Google draws this button itself (in an iframe), so its look follows Google's guidelines, not our own button styles.
+function GoogleButton({ onToken, onLoadError }: { onToken: (idToken: string, nonce: string) => void; onLoadError: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    let cancelled = false
+    Promise.all([loadGoogleIdentity(), createNonce()])
+      .then(([google, nonce]) => {
+        if (cancelled || !ref.current) return
+        google.initialize({
+          client_id: GOOGLE_CLIENT_ID!,
+          nonce: nonce.hashed,
+          callback: (response) => onToken(response.credential, nonce.raw),
+          use_fedcm_for_button: true,
+        })
+        google.renderButton(ref.current, {
+          theme: 'outline',
+          size: 'large',
+          text: 'continue_with',
+          shape: 'rectangular',
+          logo_alignment: 'center',
+          locale: 'nl',
+          width: Math.min(400, ref.current.offsetWidth),
+        })
+      })
+      .catch(() => !cancelled && onLoadError())
+    return () => { cancelled = true }
+    // Render once: the handlers only call stable state setters and the auth context.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  return <div ref={ref} className="flex min-h-11 w-full justify-center" />
 }
 

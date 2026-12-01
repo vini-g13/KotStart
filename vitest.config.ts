@@ -7,5 +7,7 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: './src/test-setup.ts',
+    // Tests must not depend on a developer's .env: no Google client ID means the e-mail form shows directly.
+    env: { VITE_GOOGLE_CLIENT_ID: '' },
   },
 })

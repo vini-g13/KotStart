@@ -82,7 +82,7 @@ The production workflow `wf_0581d826-687` stopped on the spend limit after the U
 - All three photo inputs go through `resizeImage`, so uploads are downscaled JPEG and SVG can't get through (audit F2, F8).
 - Self-hosted Bricolage via `@fontsource-variable/bricolage-grotesque`. The CSP blocked Google Fonts in production. The unused Archivo package is removed.
 - Mail sender fallback is `noreply@kotstart.be` (was another company's domain). The Cloudcast text on the login page is gone.
-- Login screen makeover in the app style. The Google button only shows with `VITE_GOOGLE_AUTH=true`, and it gets a "Laatst gebruikt" badge.
+- Login screen makeover in the app style. The Google button only shows when `VITE_GOOGLE_CLIENT_ID` is set (Google Identity Services + signInWithIdToken, so Google shows app.kotstart.be instead of the Supabase address), and it gets a "Laatst gebruikt" badge.
 - Landing CTAs point to `https://app.kotstart.be/login`.
 - Gate: tsc, lint, 246/246 tests, build all green.
 
@@ -186,7 +186,7 @@ After the domains are final:
 - Edge Function secret `ALLOWED_ORIGIN` = app domain.
 - Landing CTAs point to `https://<app domain>/login`.
 
-Google login: step-by-step in `docs/google-login-instellen.md` (Google account on contact@kotstart.be, Cloud project, consent screen, OAuth client, Supabase provider, then `VITE_GOOGLE_AUTH=true` on Railway and a redeploy; the Dockerfile passes that build arg).
+Google login: step-by-step in `docs/google-login-instellen.md` (Google account on contact@kotstart.be, Cloud project, consent screen, OAuth client, Supabase provider, then `VITE_GOOGLE_CLIENT_ID` on Railway and `https://app.kotstart.be` under Authorized JavaScript origins and a redeploy; the Dockerfile passes that build arg).
 
 ## 7. Rules for whoever continues
 

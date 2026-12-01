@@ -36,11 +36,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) throw error
   }
 
-  async function signInWithGoogle() {
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo: window.location.origin },
-    })
+  async function signInWithGoogle(idToken: string, nonce: string) {
+    const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token: idToken, nonce })
     if (error) throw error
   }
 

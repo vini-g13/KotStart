@@ -73,7 +73,7 @@ De Site URL (`https://app.kotstart.be`) en de redirect-lijst staan al goed. Die 
 In een terminal in de repo, ingelogd bij Railway:
 
 ```powershell
-railway variables --service "KotStart PWA" --set "VITE_GOOGLE_AUTH=true"
+railway variables --service "KotStart PWA" --set "VITE_GOOGLE_CLIENT_ID=<client-id>.apps.googleusercontent.com"
 ```
 
 ```powershell

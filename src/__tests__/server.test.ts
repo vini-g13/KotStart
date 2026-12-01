@@ -96,13 +96,14 @@ describe('server.js', () => {
       const { headers } = await request(p)
       expect(headers['content-security-policy']).toContain("frame-ancestors 'none'")
       expect(headers['content-security-policy']).toContain("script-src 'self'")
+      expect(headers['content-security-policy']).toContain('https://accounts.google.com/gsi/client')
       expect(headers['content-security-policy']).toContain('supabase.co')
       expect(headers['strict-transport-security']).toContain('max-age=')
       expect(headers['x-content-type-options']).toBe('nosniff')
-      expect(headers['referrer-policy']).toBe('no-referrer')
+      expect(headers['referrer-policy']).toBe('strict-origin-when-cross-origin')
       expect(headers['permissions-policy']).toContain('camera=(self)')
       expect(headers['x-frame-options']).toBe('DENY')
-      expect(headers['cross-origin-opener-policy']).toBe('same-origin')
+      expect(headers['cross-origin-opener-policy']).toBe('same-origin-allow-popups')
     }
   })
 
