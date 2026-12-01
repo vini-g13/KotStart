@@ -13,7 +13,11 @@ ENV VITE_SUPABASE_ANON_KEY=$VITE_SUPABASE_ANON_KEY
 COPY package*.json ./
 RUN npm ci
 COPY . .
+# A failing test or type error stops the build, and Railway keeps the running deploy online.
+RUN npm run test:run
 RUN npm run build
+# The build must have produced the app itself, not an empty dist/.
+RUN test -s dist/index.html
 
 FROM node:22-alpine
 ENV NODE_ENV=production

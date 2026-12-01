@@ -121,4 +121,17 @@ describe('server.js', () => {
     expect(res.status).toBe(200)
     expect(res.body).toBe('ok')
   })
+
+  it('/healthz faalt als de build geen index.html heeft, zodat Railway de oude deploy laat draaien', async () => {
+    const serverUrl = pathToFileURL(path.resolve(__dirname, '../../server.js')).href
+    const { createHandler } = await import(/* @vite-ignore */ serverUrl)
+    const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'kotstart-empty-'))
+    const res = await new Promise<{ status: number }>(resolve => {
+      const req = { method: 'GET', url: '/healthz' } as http.IncomingMessage
+      const out = { writeHead: (status: number) => resolve({ status }), end: () => {} } as unknown as http.ServerResponse
+      createHandler(empty)(req, out)
+    })
+    fs.rmSync(empty, { recursive: true, force: true })
+    expect(res.status).toBe(503)
+  })
 })

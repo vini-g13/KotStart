@@ -107,7 +107,10 @@ export function createHandler(distDir = DIST) {
       return send(req, res, 400, 'Bad request')
     }
     if (pathname.includes('\0')) return send(req, res, 400, 'Bad request')
-    if (pathname === '/healthz') return send(req, res, 200, 'ok')
+    // Railway only switches traffic to a new deploy once this answers 200, so a build without the app keeps the old one live.
+    if (pathname === '/healthz') {
+      return statFile(path.join(root, 'index.html')) ? send(req, res, 200, 'ok') : send(req, res, 503, 'index.html missing')
+    }
 
     const filePath = path.resolve(root, '.' + pathname)
     if (filePath !== root && !filePath.startsWith(root + path.sep)) return send(req, res, 404, 'Not found')
