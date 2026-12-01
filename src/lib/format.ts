@@ -16,8 +16,11 @@ export function formatSchoolYear(year: string): string {
   return year.replace(/[–—]/g, '-')
 }
 
-/** Stored as ISO yyyy-mm-dd; Belgian documents show dd-mm-jjjj. */
-export function formatBirthDate(value: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
+/** Stored as ISO yyyy-mm-dd; Belgian users read dd-mm-jjjj. Anything else is returned unchanged. */
+export function formatIsoDate(value: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value)
   return match ? `${match[3]}-${match[2]}-${match[1]}` : value
 }
+
+/** Birth dates follow the same dd-mm-jjjj display. */
+export const formatBirthDate = formatIsoDate

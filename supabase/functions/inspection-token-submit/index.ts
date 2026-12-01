@@ -97,5 +97,5 @@ async function notifyLandlord(supabase: ReturnType<typeof createClient>,apiKey: 
 <p>Met vriendelijke groeten,<br>${escapeHtml(fromName)}</p>`,
     }),
   })
-  if (!res.ok) console.error('Resend fout', res.status, await res.text())
+  if (!res.ok) { console.error('Resend fout', res.status); await res.body?.cancel() } // the body can echo the recipient address: status only
 }

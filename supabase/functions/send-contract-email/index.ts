@@ -120,7 +120,9 @@ serve(async (req) => {
     })
 
     if (!res.ok) {
-      console.error('Resend fout', res.status, await res.text())
+      // The body can echo the recipient address: log the status only.
+      console.error('Resend fout', res.status)
+      await res.body?.cancel()
       return jsonResponse(req, { error: 'De e-mail kon niet verstuurd worden. Probeer het later opnieuw.' }, 502)
     }
 

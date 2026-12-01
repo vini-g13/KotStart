@@ -2,6 +2,7 @@ import type { Inspection, InspectionItem, InspectionMeterUnit, LandlordProfile, 
 import { formatAddress, formatResidence } from './residence'
 import { formatBirthDate, formatEuroCents } from './format'
 import { isMinor } from '../pages/wizard/types'
+import { TENANT_RETENTION_YEARS } from './legal'
 
 export interface ContractBundle {
   contract: Contract
@@ -381,7 +382,23 @@ ${secondStudent
 </article>
 
 <article>
-  <span class="art-title">Art. 19. SLOTBEPALINGEN</span><br/>
+  <span class="art-title">Art. 19. PERSOONSGEGEVENS</span><br/>
+  De verhuurder, ${escapeHtml(formatLandlordName(landlord))}${landlord.email ? ` (${escapeHtml(landlord.email)})` : ''}, is
+  verwerkingsverantwoordelijke voor de persoonsgegevens van de huurder en, bij een minderjarige huurder, van diens
+  ouder of voogd. Het gaat om identiteits- en contactgegevens, geboortedatum, domicilieadres, onderwijsinstelling,
+  handtekeningen en de plaatsbeschrijving met foto's. De geboortedatum is nodig om te bepalen of een ouder of voogd
+  mee moet tekenen. De gegevens worden enkel gebruikt om deze huurovereenkomst op te maken, uit te voeren en te
+  bewijzen, en om de wettelijke verplichtingen uit het Vlaams Woninghuurdecreet na te komen (art. 6.1.b en 6.1.c AVG).
+  De verhuurder bewaart ze tot alle rechten en plichten uit de huur zijn afgehandeld, en niet langer dan
+  ${TENANT_RETENTION_YEARS} jaar na het einde van de huur. De verhuurder gebruikt het platform KotStart als verwerker;
+  de gegevens worden in de Europese Unie opgeslagen, e-mails gaan via een verzenddienst met de
+  standaardcontractbepalingen van de Europese Commissie. De gegevens worden niet verkocht of voor reclame gebruikt. De huurder heeft
+  recht op inzage, verbetering, wissing, beperking, bezwaar en overdraagbaarheid, via de verhuurder, en kan een
+  klacht indienen bij de Gegevensbeschermingsautoriteit (www.gegevensbeschermingsautoriteit.be).
+</article>
+
+<article>
+  <span class="art-title">Art. 20. SLOTBEPALINGEN</span><br/>
   Deze huurovereenkomst kan aangevuld worden met een huisreglement, op voorwaarde dat de
   huurder hiervan kennis had vóór ondertekening. De inhoud mag niet strijdig zijn met het
   Vlaams Woninghuurdecreet.

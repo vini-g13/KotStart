@@ -4,6 +4,7 @@ import { Check, Save } from 'lucide-react'
 import AppShell from '../components/layout/AppShell'
 import FilterDropdown from '../components/ui/FilterDropdown'
 import PrivacySection from './components/PrivacySection'
+import RetentionSection from './components/RetentionSection'
 import { getLandlordProfile, saveLandlordProfile, isLandlordProfileComplete } from '../lib/data'
 import { MOCK_LANDLORD_PROFILE, PROPERTIES, SCHOOL_YEARS } from '../lib/mockData'
 import { useAuth } from '../contexts/AuthContext'
@@ -504,6 +505,7 @@ export default function AccountPage() {
           </button>
         </section>
 
+        <RetentionSection />
         <PrivacySection />
       </div>
     </AppShell>

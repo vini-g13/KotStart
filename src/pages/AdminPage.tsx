@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getAdminStats, type AdminStats } from '../lib/data'
 import { useAuth } from '../contexts/AuthContext'
+import { formatIsoDate } from '../lib/format'
 import { SkeletonDetail } from '../components/ui/Skeleton'
 
 const pct = (part: number, whole: number) => (whole ? `${Math.round((part / whole) * 100)}%` : '–')
@@ -86,7 +87,7 @@ export default function AdminPage() {
         <h2 className="text-sm font-bold text-slate-900">Registraties per week (12 weken)</h2>
         <div className="mt-4 flex h-32 items-end gap-1.5" role="img" aria-label={`Registraties per week: ${stats.signupsPerWeek.map(w => w.count).join(', ')}`}>
           {stats.signupsPerWeek.map(w => (
-            <div key={w.week} className="flex flex-1 flex-col items-center justify-end gap-1" title={`Week van ${w.week}: ${w.count}`}>
+            <div key={w.week} className="flex flex-1 flex-col items-center justify-end gap-1" title={`Week van ${formatIsoDate(w.week)}: ${w.count}`}>
               <span className="text-xs tabular-nums text-slate-500">{w.count || ''}</span>
               <div className="w-full rounded-t-md bg-accent" style={{ height: `${(w.count / maxWeek) * 100}%`, minHeight: w.count ? 4 : 1 }} />
             </div>
