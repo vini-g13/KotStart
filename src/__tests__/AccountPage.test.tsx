@@ -159,7 +159,7 @@ describe('AccountPage', () => {
     expect(mockAuth.updatePassword).not.toHaveBeenCalled()
   })
 
-  it('slaat verhuurderprofiel op en toont naam/voornaam read-only in profiel verhuurder', async () => {
+  it('slaat verhuurderprofiel op, met voornaam en naam in het profiel verhuurder', async () => {
     renderPage()
     // Saving is blocked until the profile has loaded, so let the load resolve first.
     await act(async () => {})
@@ -174,8 +174,8 @@ describe('AccountPage', () => {
       target: { value: '68 5390 0754 7034' },
     })
 
-    expect(screen.getByText('Geert')).toBeInTheDocument()
-    expect(screen.getByText('Ferson')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Geert')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Ferson')).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /wijzigingen opslaan/i }))
 

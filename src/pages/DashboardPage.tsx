@@ -269,12 +269,16 @@ export default function DashboardPage() {
                     navigate('/inspections/new', { state: { contractId, type: 'start' } })
                   }
                 }}
-                onRenew={(contractId) =>
-                  navigate(`/contracts/${contractId}/renew`)
-                }
-                onEndInspection={(contractId) =>
-                  navigate('/inspections/new', { state: { contractId, type: 'end' } })
-                }
+                // Already done: open the contract (with its inspection passport) instead of a second, duplicate form.
+                onRenew={(contractId) => {
+                  const matchedRow = rows.find(r => r.contractId === contractId)
+                  navigate(matchedRow?.renewDone ? `/contracts/${contractId}` : `/contracts/${contractId}/renew`)
+                }}
+                onEndInspection={(contractId) => {
+                  const matchedRow = rows.find(r => r.contractId === contractId)
+                  if (matchedRow?.endInspectionDone) navigate(`/contracts/${contractId}`)
+                  else navigate('/inspections/new', { state: { contractId, type: 'end' } })
+                }}
                 onOpenContract={(contractId) =>
                   navigate(`/contracts/${contractId}`)
                 }

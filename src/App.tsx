@@ -21,7 +21,7 @@ const AdminPage = lazy(() => import('./pages/AdminPage'))
 
 function PageFallback() {
   return (
-    <div className="flex h-screen items-center justify-center">
+    <div className="flex h-[100dvh] items-center justify-center">
       <p className="text-sm font-semibold text-slate-500">Laden...</p>
     </div>
   )

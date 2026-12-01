@@ -57,12 +57,19 @@ function inspectionValueLabel(
     return `${formatMeterValue(meterValue)} ${meterUnit ?? ''}`.trim()
   }
 
-  if (itemName === 'Sleutels') {
+  // Any count item (keys, badges, remotes, ...), not only the default 'Sleutels'.
+  if (keyCount != null || itemName === 'Sleutels') {
     const count = keyCount ?? 0
     return `${count} ${count === 1 ? 'stuk' : 'stuks'}`
   }
 
   return condition ? (CONDITION_LABEL[condition] ?? condition) : ''
+}
+
+// Only claim "two months' rent" when that is what the deposit is; the decree caps it at two months.
+function depositNote(deposit: number, monthlyRent: number): string {
+  if (Math.abs(deposit - 2 * monthlyRent) < 0.005) return ` (twee maanden huurprijs: 2 × ${formatEuroCents(monthlyRent)})`
+  return ''
 }
 
 const ROOM_TYPE_LABEL: Record<Room['roomType'], string> = {
@@ -296,7 +303,7 @@ ${secondStudent
 
 <article>
   <span class="art-title">Art. 6. WAARBORG</span><br/>
-  De huurwaarborg bedraagt <strong>${formatEuroCents(room.deposit)}</strong> (twee maanden huurprijs: 2 × ${formatEuroCents(effectiveMonthlyRent)})
+  De huurwaarborg bedraagt <strong>${formatEuroCents(room.deposit)}</strong>${depositNote(room.deposit, effectiveMonthlyRent)}
   en wordt gestort op een geblokkeerde waarborgrekening op naam van de huurder vóór de aanvang van de huurperiode.
   De waarborg wordt vrijgemaakt binnen drie maanden nadat de huurder het goed verlaten heeft,
   tenzij de verhuurder de teruggave betwist bij aangetekende brief.

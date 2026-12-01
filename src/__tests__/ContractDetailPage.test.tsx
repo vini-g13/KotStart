@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ContractDetailPage from '../pages/ContractDetailPage'
 import { getContractBundleData, sendContractEmail } from '../lib/data'
 
@@ -36,7 +36,25 @@ function renderPage(initialPath = '/contracts/c1', state?: unknown) {
   )
 }
 
+const COMPLETE_LANDLORD = {
+  firstName: 'Vincent', lastName: 'Verhuurder', street: 'Kerkstraat', number: '1', postalCode: '9000', city: 'Gent',
+  phone: '0470000000', email: 'verhuurder@example.com', ibanCountry: 'BE', iban: 'BE68539007547034',
+}
+
 describe('ContractDetailPage', () => {
+  beforeEach(() => {
+    localStorage.setItem('kotstart_landlord_profile', JSON.stringify(COMPLETE_LANDLORD))
+  })
+
+  it('verstuurt geen contract zolang het verhuurdersprofiel leeg is', async () => {
+    localStorage.removeItem('kotstart_landlord_profile')
+    vi.mocked(sendContractEmail).mockClear()
+    renderPage('/contracts/c4')
+    fireEvent.click(await screen.findByRole('button', { name: /concept sturen/i }))
+    expect(await screen.findByText(/vul eerst je verhuurdersprofiel aan/i)).toBeInTheDocument()
+    expect(sendContractEmail).not.toHaveBeenCalled()
+  })
+
   it('toont student, kamer en contractgegevens', async () => {
     renderPage()
 

@@ -39,6 +39,8 @@ export default function ContractRenewPage() {
   })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // A save error stays inside the form, so what was filled in is not lost.
+  const [saveError, setSaveError] = useState<string | null>(null)
   const [indexationEnabled, setIndexationEnabled] = useState(false)
   const [indexationInfo, setIndexationInfo] = useState<{
     baseRent: number
@@ -165,6 +167,7 @@ export default function ContractRenewPage() {
     }
 
     setIsSending(true)
+    setSaveError(null)
     try {
       const studentChanged =
         studentForm.firstName !== student.firstName ||
@@ -172,9 +175,6 @@ export default function ContractRenewPage() {
         studentForm.email !== student.email ||
         studentForm.phone !== student.phone ||
         studentForm.dateOfBirth !== student.dateOfBirth
-      if (studentChanged) {
-        await updateStudentData(student.id, studentForm)
-      }
 
       const newContractId = await createContractRenewal({
         previousContractId: contract.id,
@@ -184,6 +184,10 @@ export default function ContractRenewPage() {
         fixedCosts: Number(form.fixedCosts),
         studentTax: Number(form.studentTax),
       })
+      // Only once the renewal exists: a failed renewal must not change the student's details.
+      if (studentChanged) {
+        await updateStudentData(student.id, studentForm)
+      }
       if (newContractId) {
         navigate(`/contracts/${newContractId}`, { state: { savedDraft: true } })
       } else {
@@ -191,17 +195,22 @@ export default function ContractRenewPage() {
       }
     } catch (err) {
       setIsSending(false)
-      setError(err instanceof Error ? err.message : 'Verlenging opslaan mislukt')
+      setSaveError(err instanceof Error ? err.message : 'Verlenging opslaan mislukt')
     }
   }
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden">
+    <div className="flex h-[100dvh] flex-col overflow-hidden pb-[env(safe-area-inset-bottom)]">
       <div className="border-b border-white/65 bg-white/38 backdrop-blur-xl">
         <StepIndicator steps={STEPS} currentStep={step} />
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
+        {saveError && (
+          <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700">
+            {saveError}
+          </div>
+        )}
         {step === 1 ? (
           <div className="flex flex-col gap-4">
             <div>

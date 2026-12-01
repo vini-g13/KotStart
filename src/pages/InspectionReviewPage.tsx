@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ClipboardCheck } from 'lucide-react'
-import { getInspectionTokenForContract, getContractBundleData, approveInspectionToken, rejectInspectionToken } from '../lib/data'
+import { getInspectionTokenForContract, getContractBundleData, approveInspectionToken, rejectInspectionToken, sendInspectionDelegationEmail } from '../lib/data'
 import { cn } from '../lib/cn'
 import type { InspectionToken } from '../types'
 import { SkeletonDetail } from '../components/ui/Skeleton'
@@ -56,6 +56,9 @@ export default function InspectionReviewPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [studentEmail, setStudentEmail] = useState('')
+  // After a rejection: the new link, and whether the student got it by mail.
+  const [rejected, setRejected] = useState<{ link: string | null; emailed: boolean } | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -85,6 +88,7 @@ export default function InspectionReviewPage() {
         if (bundleData) {
           setStudentName(`${bundleData.student.firstName} ${bundleData.student.lastName}`)
           setRoomNumber(bundleData.room.roomNumber)
+          setStudentEmail(bundleData.student.email ?? '')
         }
       } catch (err) {
         if (!cancelled) setError(err instanceof Error ? err.message : 'Kon inspectie niet laden')
@@ -119,8 +123,19 @@ export default function InspectionReviewPage() {
     if (!token) return
     setSubmitting(true)
     try {
-      await rejectInspectionToken(token.id)
-      navigate('/')
+      // The database issues a fresh link; the student only knows about it once we mail it.
+      const newToken = await rejectInspectionToken(token.id)
+      let emailed = false
+      if (newToken && studentEmail) {
+        try {
+          await sendInspectionDelegationEmail(studentEmail, newToken)
+          emailed = true
+        } catch (emailErr) {
+          console.error('Nieuwe link mailen mislukt:', emailErr)
+        }
+      }
+      setRejected({ link: newToken ? `${window.location.origin}/inspection/student/${newToken}` : null, emailed })
+      setSubmitting(false)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Afwijzing mislukt')
       setSubmitting(false)
@@ -129,6 +144,30 @@ export default function InspectionReviewPage() {
 
   if (loading) {
     return <SkeletonDetail label="Plaatsbeschrijving laden" />
+  }
+
+  if (rejected) {
+    return (
+      <div className="flex h-[100dvh] flex-col items-center justify-center gap-4 p-6 text-center">
+        <h1 className="text-lg font-bold text-slate-900">Plaatsbeschrijving afgewezen</h1>
+        <p className="max-w-sm text-sm text-slate-600">
+          {rejected.emailed
+            ? `${studentName || 'De student'} kreeg een nieuwe link per e-mail om de plaatsbeschrijving opnieuw in te vullen.`
+            : 'De nieuwe link kon niet gemaild worden. Stuur hem zelf door naar de student:'}
+        </p>
+        {!rejected.emailed && rejected.link && (
+          <button
+            type="button"
+            onClick={() => { void navigator.clipboard?.writeText(rejected.link!) }}
+            className="max-w-full break-all rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-xs text-slate-700"
+          >
+            {rejected.link}
+            <span className="mt-1 block font-semibold text-accent-dark">Tik om te kopiëren</span>
+          </button>
+        )}
+        <button type="button" onClick={() => navigate('/')} className="btn-primary min-h-11 px-5 text-sm">Terug naar overzicht</button>
+      </div>
+    )
   }
 
   if (error || !token) {
@@ -155,7 +194,7 @@ export default function InspectionReviewPage() {
   }, {})
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden">
+    <div className="flex h-[100dvh] flex-col overflow-hidden pb-[env(safe-area-inset-bottom)]">
       <div className="border-b border-white/65 bg-white/38 px-4 py-3 backdrop-blur-xl">
         <button
           type="button"

@@ -1,5 +1,5 @@
 import { type ChangeEvent, useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowLeft, ArrowRight, Camera, Check, CheckCircle, Loader2, X } from 'lucide-react'
 import { cn } from '../lib/cn'
@@ -257,7 +257,8 @@ export default function InspectionStudentPage() {
         {/* AVG art. 14: the student did not give these data to KotStart directly, so tell them who processes them. */}
         <p className="mx-auto mt-2 max-w-md text-center text-xs leading-relaxed text-slate-500">
           Je verhuurder gebruikt je antwoorden en foto's voor de plaatsbeschrijving van je kamer. KotStart bewaart ze in opdracht van je verhuurder.{' '}
-          <Link to="/privacy" className="font-semibold text-accent-dark underline">Privacyverklaring</Link>
+          {/* New tab: navigating away inside the app would wipe the answers and photos filled in so far. */}
+          <a href="/privacy" target="_blank" rel="noopener noreferrer" className="font-semibold text-accent-dark underline">Privacyverklaring</a>
         </p>
       </div>
 

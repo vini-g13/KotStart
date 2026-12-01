@@ -8,6 +8,7 @@ import { getContractBundleData, getInspectionCategories, saveInspectionData } fr
 import { DEFAULT_INSPECTION_CATEGORIES } from '../lib/mockData'
 import { isSupabaseConfigured } from '../lib/supabase'
 import { useLeaveWarning } from '../lib/useLeaveWarning'
+import { useWizardBack } from '../lib/useWizardBack'
 import type { InspectionMeterUnit, InspectionTemplateCategory, InspectionTemplateItem } from '../types'
 import StepIndicator from './wizard/StepIndicator'
 import { SkeletonDetail } from '../components/ui/Skeleton'
@@ -192,16 +193,19 @@ export default function InspectionNewPage() {
     }
   }
 
-  function handleBack() {
-    if (currentIndex === 0) {
-      const hasInput = overviewPhotoUrls.length > 0 || Object.values(items).some(item =>
-        item.condition !== null || item.keyCount !== null || item.meterValue !== null || item.photoUrl !== null)
-      if (hasInput && !window.confirm('Je ingevulde gegevens gaan verloren. Toch teruggaan?')) return
-      navigate(-1)
-      return
+  // Back (button, gesture or browser) goes one category back; on the first it leaves after a confirm if anything was filled in.
+  useWizardBack(() => {
+    if (currentIndex > 0) {
+      setCurrentIndex(index => index - 1)
+      return false
     }
+    const hasInput = overviewPhotoUrls.length > 0 || Object.values(items).some(item =>
+      item.condition !== null || item.keyCount !== null || item.meterValue !== null || item.photoUrl !== null)
+    return !hasInput || window.confirm('Je ingevulde gegevens gaan verloren. Toch teruggaan?')
+  }, () => navigate('/', { replace: true }))
 
-    setCurrentIndex(index => index - 1)
+  function handleBack() {
+    window.history.back()
   }
 
   if (categoriesLoading) {
@@ -209,7 +213,7 @@ export default function InspectionNewPage() {
   }
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden">
+    <div className="flex h-[100dvh] flex-col overflow-hidden pb-[env(safe-area-inset-bottom)]">
       <div className="border-b border-white/65 bg-white/38 backdrop-blur-xl">
         <StepIndicator steps={steps} currentStep={currentIndex + 1} />
       </div>

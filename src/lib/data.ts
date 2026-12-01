@@ -2,7 +2,7 @@ import type { Contract, Inspection, InspectionItem, InspectionMeterUnit, Inspect
 import { CONTRACTS, DEFAULT_INSPECTION_CATEGORIES, MOCK_HEALTH_INDEX, MOCK_INSPECTION_ITEMS, MOCK_INSPECTIONS, MOCK_LANDLORD_PROFILE, PROPERTIES, ROOMS, STUDENTS } from './mockData'
 import { calculateIndexedRentPure } from './indexation'
 import { isSupabaseConfigured, supabase } from './supabase'
-import { isSafePhotoUrl } from '../../supabase/functions/_shared/validation.ts'
+import { isSafePhotoUrl, MAX_PDF_CHARS } from '../../supabase/functions/_shared/validation.ts'
 
 interface PropertyRow {
   id: string
@@ -1054,8 +1054,8 @@ export async function sendContractEmail(
   if (!isSupabaseConfigured) return
   // The mail body is built server-side; only the PDF travels along.
   if (!pdfBase64) throw new Error('De PDF kon niet gemaakt worden. Probeer het opnieuw.')
-  // The edge function rejects requests over MAX_EMAIL_REQUEST_BYTES (7.5 MB); fail clearly instead of hanging.
-  if (pdfBase64.length > 7_400_000) throw new Error("De PDF is te groot om te mailen. Verwijder grote foto's uit de plaatsbeschrijving en probeer opnieuw.")
+  // Same limit as the send-contract-email function, so the landlord gets this clear message instead of a vague server error.
+  if (pdfBase64.length > MAX_PDF_CHARS) throw new Error("De PDF is te groot om te mailen. Verwijder grote foto's uit de plaatsbeschrijving en probeer opnieuw.")
   await invokeEmailFunction({
     kind: 'contract',
     contractId: contractId ?? await findContractIdByStudentEmail(to),
@@ -1656,6 +1656,17 @@ export async function approveInspectionToken(
 export async function sendInspectionDelegationEmail(studentEmail: string, token: string): Promise<void> {
   if (!isSupabaseConfigured) return
   await invokeEmailFunction({ kind: 'inspection_delegation', token, to: studentEmail })
+}
+
+/** Takes an expired, never-submitted link out of use, so a new one can be made for the contract. */
+export async function retireInspectionToken(tokenId: string): Promise<void> {
+  if (!isSupabaseConfigured) return
+  const { error } = await supabase
+    .from('inspection_tokens')
+    .update({ status: 'rejected' })
+    .eq('id', tokenId)
+    .eq('status', 'pending')
+  if (error) throw new Error(error.message)
 }
 
 export async function rejectInspectionToken(tokenId: string): Promise<string | null> {

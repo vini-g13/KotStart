@@ -275,8 +275,17 @@ describe('generateContractHtml — prijssnapshot per contract', () => {
     expect(text).toContain('€ 500,00 per maand')
     expect(text).toContain('Vaste kosten per maand: € 75,00')
     expect(text).toContain('Studentenbelasting (Stad Gent): € 15,00 per maand')
-    expect(text).toContain('2 × € 500,00')
-    expect(text).toContain('€ 1.000,00')
+    // The room's deposit (€ 900) is not 2 × the contract rent, so the contract must not claim it is.
+    expect(text).toContain('De huurwaarborg bedraagt <strong>€ 900,00</strong>')
+    expect(text).not.toContain('2 × € 500,00')
+  })
+
+  it('noemt "twee maanden huurprijs" alleen als de waarborg precies twee maanden huur is', () => {
+    const html = generateContractHtml({
+      ...mockBundle,
+      contract: { ...CONTRACTS[0], monthlyRent: 450 },
+    })
+    expect(html.replace(/\u00a0/g, ' ')).toContain('(twee maanden huurprijs: 2 × € 450,00)')
   })
 
   it('valt terug op de huidige kamerprijzen wanneer het contract geen snapshot heeft', () => {

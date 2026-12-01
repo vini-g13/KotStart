@@ -49,6 +49,12 @@ export default function WizardLayout({
         </AnimatePresence>
       </div>
 
+      {/* A greyed-out "Volgende" alone does not say what is missing. */}
+      {!canProceed && !isSending && (
+        <p role="status" className="border-t border-white/65 bg-white/38 px-4 pt-2 text-center text-xs font-medium text-slate-600 backdrop-blur-xl">
+          {currentStep === 1 ? 'Kies een kamer om verder te gaan.' : 'Vul alle verplichte velden in om verder te gaan. Ontbrekende velden worden rood zodra je ze aanraakt.'}
+        </p>
+      )}
       <div className="flex gap-3 border-t border-white/65 bg-white/38 px-4 py-3 backdrop-blur-xl">
         <button
           type="button"

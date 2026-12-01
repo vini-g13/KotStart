@@ -222,12 +222,19 @@ export default function AccountPage() {
             </p>
             <div className="mt-4 grid gap-4 md:grid-cols-2">
               <div className="grid grid-cols-2 gap-4 md:col-span-2">
-                {ACCOUNT_NAME_FIELDS.map(({ key, label }) => (
+                {/* Editable: registration does not ask for a name, and every contract needs the landlord's name. */}
+                {ACCOUNT_NAME_FIELDS.map(({ key, label, placeholder }) => (
                   <div key={key} className="flex min-w-0 flex-col gap-1">
-                    <span className={FIELD_LABEL_CLASS}>{label}</span>
-                    <p className={`w-full min-w-0 truncate ${READONLY_INPUT_CLASS}`}>
-                      {profile[key] || '—'}
-                    </p>
+                    <label htmlFor={key} className={FIELD_LABEL_CLASS}>{label}</label>
+                    <input
+                      id={key}
+                      type="text"
+                      autoComplete={key === 'firstName' ? 'given-name' : 'family-name'}
+                      value={profile[key]}
+                      onChange={event => handleProfileChange(key, event.target.value)}
+                      placeholder={placeholder}
+                      className={`w-full min-w-0 ${INPUT_CLASS}`}
+                    />
                   </div>
                 ))}
               </div>
@@ -375,25 +382,10 @@ export default function AccountPage() {
               Accountgegevens
             </p>
             <p className="mt-1 text-sm text-slate-500">
-              Deze gegevens identificeren je account en worden overgenomen in je verhuurderprofiel.
+              Je e-mailadres en wachtwoord om in te loggen.
             </p>
             <div className="mt-4 grid gap-4 md:grid-cols-2">
-              {ACCOUNT_NAME_FIELDS.map(({ key, label, placeholder }) => (
-                <div key={key} className="flex flex-col gap-1">
-                  <label htmlFor={`account-${key}`} className={FIELD_LABEL_CLASS}>
-                    {label}
-                  </label>
-                  <input
-                    id={`account-${key}`}
-                    type="text"
-                    value={profile[key]}
-                    onChange={event => handleProfileChange(key, event.target.value)}
-                    placeholder={placeholder}
-                    className={INPUT_CLASS}
-                  />
-                </div>
-              ))}
-
+              {/* The name is filled in once, in "Profiel verhuurder" above, next to the other contract details. */}
               <div className="flex flex-col gap-1 md:col-span-2">
                 <label htmlFor={emailEditMode ? 'account-email-edit' : 'account-email'} className={FIELD_LABEL_CLASS}>
                   Inlog e-mailadres

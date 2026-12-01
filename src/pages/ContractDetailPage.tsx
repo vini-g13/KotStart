@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Building2, CalendarPlus, Check, ClipboardList, Download, Home, Trash2, User } from 'lucide-react'
-import { deleteContractBundleData, getContractBundleData, getContracts, unreferencedStudentIds, saveConceptSentAt, sendContractEmail, signContract, updateContractStatus } from '../lib/data'
+import { deleteContractBundleData, getContractBundleData, getContracts, isLandlordProfileComplete, unreferencedStudentIds, saveConceptSentAt, sendContractEmail, signContract, updateContractStatus } from '../lib/data'
 import { cn } from '../lib/cn'
 import { useDialog } from '../lib/useDialog'
 import { formatAddress } from '../lib/residence'
@@ -50,6 +50,8 @@ export default function ContractDetailPage() {
   const [showSignatureModal, setShowSignatureModal] = useState(false)
   // The contract shown in the in-app preview (null = closed).
   const [previewHtml, setPreviewHtml] = useState<string | null>(null)
+  // Addresses already mailed in this visit, per kind, so a retry after a partial failure sends no duplicates.
+  const mailedRef = useRef(new Set<string>())
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   // A renewal shares its student with the earlier contract: deleting it keeps the student.
   const [keepsStudent, setKeepsStudent] = useState(false)
@@ -134,8 +136,28 @@ export default function ContractDetailPage() {
     }
   }
 
+  // Every tenant gets the contract; for a minor also the guardian who signs. Same address only once.
+  function contractRecipients(): Array<{ email: string; name: string }> {
+    const list: Array<{ email: string; name: string }> = []
+    for (const tenant of secondStudent ? [student, secondStudent] : [student]) {
+      const parties = [{ email: tenant.email, name: `${tenant.firstName} ${tenant.lastName}` }]
+      if (signatoryFor(tenant).isGuardian && tenant.guardianEmail) parties.push({ email: tenant.guardianEmail, name: tenant.guardianName ?? '' })
+      for (const party of parties) {
+        const email = party.email?.trim()
+        if (!email || list.some(item => item.email.toLowerCase() === email.toLowerCase())) continue
+        list.push({ email, name: party.name })
+      }
+    }
+    return list
+  }
+
   async function handleSendConcept() {
     if (conceptSendStatus === 'sending') return
+    // A contract with an empty landlord block (name, address, IBAN) is not valid; send only once the profile is filled in.
+    if (!landlord || !isLandlordProfileComplete(landlord)) {
+      setStatusMessage('Vul eerst je verhuurdersprofiel aan (Account): naam, adres en rekeningnummer komen in het contract.')
+      return
+    }
     if (!student.email) {
       setConceptSendStatus('error')
       setStatusMessage('Geen e-mailadres gevonden voor deze student.')
@@ -152,9 +174,12 @@ export default function ContractDetailPage() {
       } catch (pdfError) {
         console.error('Concept PDF-generatie mislukt, verstuur HTML fallback:', pdfError)
       }
-      await sendContractEmail(student.email, `${student.firstName} ${student.lastName}`, html, pdfBase64, true, contract.id)
-      if (secondStudent?.email) {
-        await sendContractEmail(secondStudent.email, `${secondStudent.firstName} ${secondStudent.lastName}`, html, pdfBase64, true, contract.id)
+      // Same people as the signed contract: every tenant, and the guardian of a minor.
+      for (const party of contractRecipients()) {
+        const key = `concept:${party.email.toLowerCase()}`
+        if (mailedRef.current.has(key)) continue // already got it before a later address failed
+        await sendContractEmail(party.email, party.name, html, pdfBase64, true, contract.id)
+        mailedRef.current.add(key)
       }
       await saveConceptSentAt(contract.id)
       const conceptSentAt = new Date().toISOString()
@@ -169,6 +194,11 @@ export default function ContractDetailPage() {
 
   async function handleSend() {
     if (sendStatus === 'sending') return
+    // A contract with an empty landlord block (name, address, IBAN) is not valid; send only once the profile is filled in.
+    if (!landlord || !isLandlordProfileComplete(landlord)) {
+      setStatusMessage('Vul eerst je verhuurdersprofiel aan (Account): naam, adres en rekeningnummer komen in het contract.')
+      return
+    }
     if (!student.email) {
       setSendStatus('error')
       setStatusMessage('Geen e-mailadres gevonden voor deze student.')
@@ -205,17 +235,15 @@ export default function ContractDetailPage() {
         console.error('PDF-generatie mislukt, verstuur HTML fallback:', pdfError)
       }
       setStatusMessage('Contract wordt verstuurd...')
-      // Every tenant gets the contract; for a minor also the guardian who signed. Same address only once.
       const recipients: string[] = []
-      for (const tenant of secondStudent ? [student, secondStudent] : [student]) {
-        const parties = [{ email: tenant.email, name: `${tenant.firstName} ${tenant.lastName}` }]
-        if (signatoryFor(tenant).isGuardian && tenant.guardianEmail) parties.push({ email: tenant.guardianEmail, name: tenant.guardianName ?? '' })
-        for (const party of parties) {
-          const email = party.email?.trim()
-          if (!email || recipients.some(sent => sent.toLowerCase() === email.toLowerCase())) continue
-          await sendContractEmail(email, party.name, html, pdfBase64, false, contract.id)
-          recipients.push(email)
+      for (const party of contractRecipients()) {
+        const key = `signed:${party.email.toLowerCase()}`
+        // A retry after one address failed does not mail the others a second time.
+        if (!mailedRef.current.has(key)) {
+          await sendContractEmail(party.email, party.name, html, pdfBase64, false, contract.id)
+          mailedRef.current.add(key)
         }
+        recipients.push(party.email)
       }
       await updateContractStatus(contract.id, 'sent')
       const sentAt = new Date().toISOString()
@@ -249,7 +277,7 @@ export default function ContractDetailPage() {
   }
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden">
+    <div className="flex h-[100dvh] flex-col overflow-hidden pb-[env(safe-area-inset-bottom)]">
       <div className="border-b border-white/65 bg-white/38 px-4 py-3 backdrop-blur-xl">
         <button
           type="button"

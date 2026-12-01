@@ -7,6 +7,7 @@ import {
   getContractBundleData,
   getInspectionCategories,
   getInspectionTokenForContract,
+  retireInspectionToken,
   sendInspectionDelegationEmail,
 } from '../lib/data'
 import type { InspectionTemplateCategory, InspectionTemplateItem } from '../types'
@@ -36,7 +37,9 @@ export default function InspectionDelegatePage() {
   const [itemStates, setItemStates] = useState<Record<string, MeterItemState>>({})
   const [isSending, setIsSending] = useState(false)
   const [sendError, setSendError] = useState<string | null>(null)
-  const [confirmation, setConfirmation] = useState<{ email: string; expiresAt: string; link: string } | null>(null)
+  // emailed: true = just mailed, false = mailing failed, undefined = a link made earlier.
+  const [confirmation, setConfirmation] = useState<{ email: string; expiresAt: string; link: string; token: string; emailed?: boolean } | null>(null)
+  const [resending, setResending] = useState(false)
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
@@ -53,7 +56,10 @@ export default function InspectionDelegatePage() {
         const existingToken = await getInspectionTokenForContract(contractId)
         if (cancelled) return
 
-        if (existingToken && existingToken.status === 'pending') {
+        // An expired link is useless to the student: retire it, so the landlord can make a fresh one below.
+        if (existingToken && existingToken.status === 'pending' && new Date(existingToken.expiresAt).getTime() < Date.now()) {
+          await retireInspectionToken(existingToken.id)
+        } else if (existingToken && existingToken.status === 'pending') {
           const tokenUrl = `${window.location.origin}/inspection/student/${existingToken.token}`
           // Load bundle for student email display
           const bundle = await getContractBundleData(contractId)
@@ -62,6 +68,7 @@ export default function InspectionDelegatePage() {
             email: bundle?.student.email ?? '',
             expiresAt: existingToken.expiresAt,
             link: tokenUrl,
+            token: existingToken.token,
           })
           setLoading(false)
           return
@@ -152,17 +159,21 @@ export default function InspectionDelegatePage() {
       if (result) {
         const tokenUrl = `${window.location.origin}/inspection/student/${result.token}`
 
+        let emailed = true
         try {
           await sendInspectionDelegationEmail(studentEmail, result.token)
         } catch (emailErr) {
-          // Email failure is non-blocking; token was already created
+          // The token exists anyway; the landlord gets the link to pass on instead of a false "sent".
           console.error('E-mail versturen mislukt:', emailErr)
+          emailed = false
         }
 
         setConfirmation({
           email: studentEmail,
           expiresAt: result.expiresAt,
           link: tokenUrl,
+          token: result.token,
+          emailed,
         })
       } else {
         // Demo mode: show mock confirmation
@@ -171,6 +182,8 @@ export default function InspectionDelegatePage() {
           // Same lifetime as the inspection_tokens.expires_at default (30 days).
           expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
           link: `${window.location.origin}/inspection/student/demo-token`,
+          token: 'demo-token',
+          emailed: true,
         })
       }
     } catch (err) {
@@ -178,6 +191,20 @@ export default function InspectionDelegatePage() {
       setSendError(err instanceof Error ? err.message : 'Er ging iets mis. Probeer het opnieuw.')
     } finally {
       setIsSending(false)
+    }
+  }
+
+  async function handleResend() {
+    if (!confirmation || !confirmation.email) return
+    setResending(true)
+    try {
+      await sendInspectionDelegationEmail(confirmation.email, confirmation.token)
+      setConfirmation({ ...confirmation, emailed: true })
+    } catch (err) {
+      console.error('E-mail versturen mislukt:', err)
+      setConfirmation({ ...confirmation, emailed: false })
+    } finally {
+      setResending(false)
     }
   }
 
@@ -198,7 +225,7 @@ export default function InspectionDelegatePage() {
 
   if (!contractId) {
     return (
-      <div className="flex h-screen flex-col items-center justify-center gap-4 p-8">
+      <div className="flex h-[100dvh] flex-col items-center justify-center gap-4 p-8">
         <p className="text-sm font-semibold text-slate-500">Geen contract geselecteerd.</p>
         <button
           type="button"
@@ -214,7 +241,7 @@ export default function InspectionDelegatePage() {
   // Confirmation screen
   if (confirmation) {
     return (
-      <div className="flex h-screen flex-col overflow-hidden">
+      <div className="flex h-[100dvh] flex-col overflow-hidden pb-[env(safe-area-inset-bottom)]">
         <div className="border-b border-white/65 bg-white/38 px-4 py-3 backdrop-blur-xl">
           <button
             type="button"
@@ -228,13 +255,29 @@ export default function InspectionDelegatePage() {
 
         <div className="min-h-0 flex-1 overflow-y-auto p-4">
           <div className="rounded-2xl border border-white/70 bg-white/45 p-5 backdrop-blur-xl">
-            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-green-100">
-              <Check size={24} className="text-green-600" />
+            <div className={`mb-4 flex h-12 w-12 items-center justify-center rounded-full ${confirmation.emailed === false ? 'bg-amber-100' : 'bg-green-100'}`}>
+              <Check size={24} className={confirmation.emailed === false ? 'text-amber-600' : 'text-green-600'} />
             </div>
-            <h1 className="text-xl font-bold text-slate-900">Link verstuurd</h1>
+            <h1 className="text-xl font-bold text-slate-900">
+              {confirmation.emailed === true ? 'Link verstuurd' : confirmation.emailed === false ? 'Link gemaakt, e-mail niet verstuurd' : 'Link al aangemaakt'}
+            </h1>
             <p className="mt-2 text-sm font-medium text-slate-600">
-              De student ontvangt een e-mail met de link om de plaatsbeschrijving in te vullen.
+              {confirmation.emailed === true
+                ? 'De student ontvangt een e-mail met de link om de plaatsbeschrijving in te vullen.'
+                : confirmation.emailed === false
+                  ? 'De e-mail kon niet verstuurd worden. Probeer opnieuw, of kopieer de link en stuur hem zelf door.'
+                  : 'Deze link is eerder gemaakt en nog geldig. Is de mail niet aangekomen? Stuur hem opnieuw of kopieer de link.'}
             </p>
+            {confirmation.emailed !== true && confirmation.email && (
+              <button
+                type="button"
+                onClick={() => { void handleResend() }}
+                disabled={resending}
+                className="btn-primary mt-4 min-h-11 px-4 text-sm disabled:opacity-60"
+              >
+                {resending ? 'Versturen...' : 'E-mail opnieuw versturen'}
+              </button>
+            )}
 
             <div className="mt-5 space-y-3">
               <div>
@@ -287,7 +330,7 @@ export default function InspectionDelegatePage() {
 
   // Meter entry form
   return (
-    <div className="flex h-screen flex-col overflow-hidden">
+    <div className="flex h-[100dvh] flex-col overflow-hidden pb-[env(safe-area-inset-bottom)]">
       <div className="border-b border-white/65 bg-white/38 px-4 py-3 backdrop-blur-xl">
         <button
           type="button"

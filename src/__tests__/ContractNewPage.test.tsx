@@ -54,6 +54,17 @@ async function fillStudent() {
 describe('ContractNewPage', () => {
   beforeEach(() => {
     localStorage.clear()
+    localStorage.setItem('kotstart_landlord_profile', JSON.stringify({
+      firstName: 'Vincent', lastName: 'Verhuurder', street: 'Kerkstraat', number: '1', postalCode: '9000', city: 'Gent',
+      phone: '0470000000', email: 'verhuurder@example.com', ibanCountry: 'BE', iban: 'BE68539007547034',
+    }))
+  })
+
+  it('vraagt eerst het verhuurdersprofiel als dat leeg is', async () => {
+    localStorage.clear()
+    renderNewContractPage()
+    expect(await screen.findByText(/vul eerst je verhuurdersprofiel aan/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /profiel invullen/i })).toBeInTheDocument()
   })
 
   it('toont stap 1 bij openen', async () => {

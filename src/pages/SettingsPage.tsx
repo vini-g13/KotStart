@@ -61,6 +61,8 @@ export default function SettingsPage() {
   const [categories, setCategories] = useState<InspectionTemplateCategory[]>(DEFAULT_INSPECTION_CATEGORIES)
   const [savedCategories, setSavedCategories] = useState<InspectionTemplateCategory[]>(DEFAULT_INSPECTION_CATEGORIES)
   const [loading, setLoading] = useState(false)
+  // Set when this property's settings could not be loaded: saving would then overwrite its real template.
+  const [loadFailed, setLoadFailed] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -79,6 +81,8 @@ export default function SettingsPage() {
       try {
         const loaded = await getProperties()
         if (!cancelled) setProperties(loaded)
+      } catch (err) {
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Panden konden niet geladen worden')
       } finally {
         if (!cancelled) setPropertiesLoading(false)
       }
@@ -94,6 +98,7 @@ export default function SettingsPage() {
 
     async function load() {
       setLoading(true)
+      setLoadFailed(false)
       try {
         const [loaded, loadedDelegation, loadedIndexation] = await Promise.all([
           getInspectionCategories(selectedPropertyId!),
@@ -106,6 +111,11 @@ export default function SettingsPage() {
           setDelegationMode(loadedDelegation)
           setIndexationEnabled(loadedIndexation)
         }
+      } catch (err) {
+        if (!cancelled) {
+          setLoadFailed(true)
+          setError(err instanceof Error ? `Instellingen laden mislukt: ${err.message}` : 'Instellingen laden mislukt. Herlaad de pagina.')
+        }
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -116,6 +126,8 @@ export default function SettingsPage() {
   }, [selectedPropertyId])
 
   function handleBackToProperties() {
+    if (JSON.stringify(categories) !== JSON.stringify(savedCategories)
+      && !window.confirm('Je hebt niet-opgeslagen wijzigingen aan de plaatsbeschrijving. Toch een ander pand kiezen?')) return
     setSelectedPropertyId(null)
     setSaved(false)
     setError(null)
@@ -180,6 +192,8 @@ export default function SettingsPage() {
   }
 
   function removeCategory(index: number) {
+    const label = categories[index]?.label || 'deze categorie'
+    if (!window.confirm(`"${label}" met al zijn punten verwijderen?`)) return
     setCategories(previous => previous.filter((_, i) => i !== index))
     setSaved(false)
   }
@@ -221,7 +235,7 @@ export default function SettingsPage() {
   }
 
   async function handleSave() {
-    if (!selectedPropertyId) return
+    if (!selectedPropertyId || loadFailed) return
 
     setSaving(true)
     setError(null)
@@ -238,7 +252,7 @@ export default function SettingsPage() {
   }
 
   const dirty = JSON.stringify(categories) !== JSON.stringify(savedCategories)
-  const disableSave = loading || saving || hasValidationError(categories)
+  const disableSave = loadFailed || loading || saving || hasValidationError(categories)
   const selectedProperty = properties.find(property => property.id === selectedPropertyId)
 
   return (

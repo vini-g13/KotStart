@@ -68,7 +68,7 @@ export default function AppShell({
   }
 
   return (
-    <div className="flex h-screen overflow-hidden">
+    <div className="flex h-[100dvh] overflow-hidden">
       <Drawer isOpen={drawerOpen} onClose={() => setDrawerOpen(false)} />
 
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
@@ -85,7 +85,7 @@ export default function AppShell({
           showSchoolYearFilter={showSchoolYearFilter}
           showPropertyFilter={showPropertyFilter}
         />
-        <main className="flex-1 overflow-y-auto">
+        <main className="flex-1 overflow-y-auto pb-[env(safe-area-inset-bottom)]">
           {children}
         </main>
       </div>

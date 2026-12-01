@@ -1,3 +1,4 @@
+import { isValidBelgianPostalCode } from '../lib/residence'
 import { useEffect, useMemo, useState } from 'react'
 import { Building2, Check, ChevronLeft, DoorOpen, Edit3, FileText, Home, Info, MapPin, Plus, Trash2, User, X } from 'lucide-react'
 import FilterDropdown from '../components/ui/FilterDropdown'
@@ -14,6 +15,8 @@ import {
   getProperties,
   getRooms,
   getSchoolYears,
+  currentSchoolYear,
+  pickSchoolYear,
   getStudents,
   nextSchoolYear,
   updatePropertyData,
@@ -101,9 +104,12 @@ function RoomEditModal({
   propertyName: string
   takenNumbers: string[]
   onClose: () => void
-  onSave: (input: EditableRoom) => void
+  // Resolves to an error message when saving failed, so the modal stays open and says why.
+  onSave: (input: EditableRoom) => Promise<string | null>
 }) {
   const [form, setForm] = useState(() => (room ? toEditableRoom(room) : newEditableRoom()))
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
   const isEditing = Boolean(room)
 
   function updateField<K extends keyof EditableRoom>(field: K, value: EditableRoom[K]) {
@@ -117,9 +123,11 @@ function RoomEditModal({
     ? 'Dit pand heeft al een kamer met dit nummer.'
     : !amountsValid ? 'Vul een huurprijs boven € 0 in. Andere bedragen mogen niet negatief zijn.' : null
 
-  function handleSave() {
-    if (formError) return
-    onSave({
+  async function handleSave() {
+    if (formError || saving) return
+    setSaving(true)
+    setSaveError(null)
+    const message = await onSave({
       roomNumber: form.roomNumber.trim(),
       roomType: form.roomType,
       monthlyRent: form.monthlyRent,
@@ -127,6 +135,10 @@ function RoomEditModal({
       studentTax: form.studentTax,
       deposit: form.deposit,
     })
+    if (message) {
+      setSaveError(message)
+      setSaving(false)
+    }
   }
 
   return (
@@ -184,15 +196,16 @@ function RoomEditModal({
               ['studentTax', 'Studentenbelasting'],
               ['deposit', 'Waarborg'],
             ].map(([field, label]) => (
-              <label key={field} className="grid gap-1">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-500">{label}</span>
+              <label key={field} className="grid min-w-0 gap-1">
+                <span className="truncate text-xs font-bold uppercase tracking-wider text-slate-500">{label}</span>
                 <input
                   aria-label={label}
                   type="number"
+                  inputMode="decimal"
                   min="0"
                   value={form[field as keyof EditableRoom]}
                   onChange={event => updateField(field as keyof EditableRoom, event.target.value)}
-                  className="rounded-xl border border-white/90 bg-white/65 px-3 py-2.5 text-sm font-semibold text-slate-900 focus:border-accent/50 focus:outline-none focus:ring-2 focus:ring-accent/20"
+                  className="w-full min-w-0 rounded-xl border border-white/90 bg-white/65 px-3 py-2.5 text-sm font-semibold text-slate-900 focus:border-accent/50 focus:outline-none focus:ring-2 focus:ring-accent/20"
                 />
               </label>
             ))}
@@ -200,6 +213,7 @@ function RoomEditModal({
         </div>
 
         {formError && form.roomNumber.trim() ? <p role="alert" className="mt-4 text-sm font-semibold text-red-600">{formError}</p> : null}
+        {saveError && <p role="alert" className="mt-4 text-sm font-semibold text-red-600">{saveError}</p>}
         <div className="mt-5 flex gap-3">
           <button
             type="button"
@@ -210,11 +224,11 @@ function RoomEditModal({
           </button>
           <button
             type="button"
-            onClick={handleSave}
-            disabled={!form.roomNumber.trim() || Boolean(formError)}
+            onClick={() => { void handleSave() }}
+            disabled={!form.roomNumber.trim() || Boolean(formError) || saving}
             className="btn-primary flex-[2] py-3 text-sm disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Opslaan
+            {saving ? 'Opslaan...' : 'Opslaan'}
           </button>
         </div>
       </div>
@@ -229,26 +243,38 @@ function PropertyEditModal({
 }: {
   property?: Property
   onClose: () => void
-  onSave: (input: EditableProperty) => void
+  // Resolves to an error message when saving failed, so the modal stays open and says why.
+  onSave: (input: EditableProperty) => Promise<string | null>
 }) {
   const [form, setForm] = useState(() => toEditableProperty(property))
   const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
   const isEditing = Boolean(property)
 
   function updateField<K extends keyof EditableProperty>(field: K, value: EditableProperty[K]) {
     setForm(previous => ({ ...previous, [field]: value }))
   }
 
-  function handleSave() {
-    if (saving) return
+  // The address is printed in every contract (Art. 1 "gelegen te ..."), so it has to be complete.
+  const addressError = !form.street.trim() || !form.number.trim() || !form.city.trim()
+    ? 'Vul straat, nummer, postcode en gemeente in: het adres komt in elk contract.'
+    : !isValidBelgianPostalCode(form.postalCode.trim()) ? 'Vul een Belgische postcode van 4 cijfers in.' : null
+
+  async function handleSave() {
+    if (saving || addressError) return
     setSaving(true)
-    onSave({
+    setSaveError(null)
+    const message = await onSave({
       name: form.name.trim(),
       street: form.street.trim(),
       number: form.number.trim(),
       postalCode: form.postalCode.trim(),
       city: form.city.trim(),
     })
+    if (message) {
+      setSaveError(message)
+      setSaving(false)
+    }
   }
 
   return (
@@ -334,6 +360,8 @@ function PropertyEditModal({
           </div>
         </div>
 
+        {addressError && <p className="mt-4 text-sm font-semibold text-slate-600">{addressError}</p>}
+        {saveError && <p role="alert" className="mt-4 text-sm font-semibold text-red-600">{saveError}</p>}
         <div className="mt-5 flex gap-3">
           <button
             type="button"
@@ -344,8 +372,8 @@ function PropertyEditModal({
           </button>
           <button
             type="button"
-            onClick={handleSave}
-            disabled={!form.name.trim() || saving}
+            onClick={() => { void handleSave() }}
+            disabled={!form.name.trim() || Boolean(addressError) || saving}
             className="btn-primary flex-[2] py-3 text-sm disabled:cursor-not-allowed disabled:opacity-50"
           >
             {saving ? 'Opslaan...' : 'Opslaan'}
@@ -358,7 +386,7 @@ function PropertyEditModal({
 
 export default function PropertiesPage() {
   const navigate = useNavigate()
-  const [schoolYear, setSchoolYear] = useState('2025–2026')
+  const [schoolYear, setSchoolYear] = useState(() => currentSchoolYear())
   const [propertyId, setPropertyId] = useState(PROPERTIES[0].id)
   const [properties, setProperties] = useState<Property[]>(PROPERTIES)
   const [selectedPropertyId, setSelectedPropertyId] = useState<string | null>(null)
@@ -372,7 +400,7 @@ export default function PropertiesPage() {
   const [indexationStates, setIndexationStates] = useState<Record<string, boolean>>({})
   const [indexationData, setIndexationData] = useState<Record<string, { baseRent: number; startIndex: number; currentIndex: number; indexedRent: number; baseYear: number; targetYear: number }>>({})
   const [activeTooltipRoom, setActiveTooltipRoom] = useState<string | null>(null)
-  const [roomSchoolYear, setRoomSchoolYear] = useState('2025–2026')
+  const [roomSchoolYear, setRoomSchoolYear] = useState(() => currentSchoolYear())
   const [dynamicSchoolYears, setDynamicSchoolYears] = useState<string[]>(SCHOOL_YEARS)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -397,6 +425,10 @@ export default function PropertiesPage() {
         ])
         if (cancelled) return
         setDynamicSchoolYears(nextSchoolYears)
+        // The year that is running now (or the latest one with contracts), not a fixed year.
+        const year = pickSchoolYear(nextSchoolYears)
+        setSchoolYear(year)
+        setRoomSchoolYear(year)
         setProperties(nextProperties)
         const indexStates: Record<string, boolean> = {}
         for (const prop of nextProperties) {
@@ -468,8 +500,8 @@ export default function PropertiesPage() {
     }
   }
 
-  async function handleSaveRoom(input: EditableRoom) {
-    if (!selectedProperty) return
+  async function handleSaveRoom(input: EditableRoom): Promise<string | null> {
+    if (!selectedProperty) return 'Geen pand geselecteerd.'
 
     try {
       const roomInput = {
@@ -495,8 +527,13 @@ export default function PropertiesPage() {
 
       setEditingRoom(null)
       setShowRoomModal(false)
+      return null
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Kamer kon niet opgeslagen worden')
+      const message = err instanceof Error ? err.message : ''
+      // A double tap or a number that already exists ends in Postgres' unique-key error; say it plainly.
+      return /duplicate key|rooms_property_room_number_key/i.test(message)
+        ? 'Dit pand heeft al een kamer met dit nummer.'
+        : message || 'Kamer kon niet opgeslagen worden.'
     }
   }
 
@@ -517,7 +554,7 @@ export default function PropertiesPage() {
     }
   }
 
-  async function handleSaveProperty(input: EditableProperty) {
+  async function handleSaveProperty(input: EditableProperty): Promise<string | null> {
     try {
       if (editingProperty) {
         const savedProperty = await updatePropertyData({
@@ -539,8 +576,9 @@ export default function PropertiesPage() {
       }
       setEditingProperty(null)
       setShowPropertyModal(false)
+      return null
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Pand kon niet opgeslagen worden')
+      return err instanceof Error ? err.message : 'Pand kon niet opgeslagen worden.'
     }
   }
 

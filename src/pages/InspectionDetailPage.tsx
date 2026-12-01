@@ -29,7 +29,8 @@ function itemBadge(item: InspectionItem): { label: string; colorClass: string } 
     return { label: `${formatMeterValue(item.meterValue)} ${item.meterUnit ?? ''}`.trim(), colorClass: 'bg-blue-100 text-blue-700' }
   }
 
-  if (item.itemName === 'Sleutels') {
+  // Any count item (keys, badges, remotes, ...), not only the default 'Sleutels'.
+  if (item.keyCount != null || item.itemName === 'Sleutels') {
     const count = item.keyCount ?? 0
     return { label: `${count} ${count === 1 ? 'stuk' : 'stuks'}`, colorClass: 'bg-slate-100 text-slate-700' }
   }
@@ -129,7 +130,7 @@ export default function InspectionDetailPage() {
   })
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden">
+    <div className="flex h-[100dvh] flex-col overflow-hidden pb-[env(safe-area-inset-bottom)]">
       <div className="border-b border-white/65 bg-white/38 px-4 py-3 backdrop-blur-xl">
         <button
           type="button"

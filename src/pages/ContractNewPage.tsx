@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { createContractDraft, getAvailableRoomsForNewContract, getProperties, getPropertyIndexation, getRoomIndexation, getSchoolYears, pickSchoolYear } from '../lib/data'
+import { createContractDraft, getAvailableRoomsForNewContract, getLandlordProfile, getProperties, getPropertyIndexation, getRoomIndexation, getSchoolYears, isLandlordProfileComplete, pickSchoolYear } from '../lib/data'
 import { isValidBelgianPostalCode } from '../lib/residence'
+import { useWizardBack } from '../lib/useWizardBack'
 import type { Room } from '../types'
 import Step1Room from './wizard/Step1Room'
 import Step2Student from './wizard/Step2Student'
@@ -73,6 +74,17 @@ export default function ContractNewPage() {
   const [error, setError] = useState<string | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [indexedRent, setIndexedRent] = useState<number | null>(null)
+  // The landlord block (name, address, IBAN) goes into every contract, so it must be filled in first.
+  // Also checked here, not only on the dashboard: this page can be opened directly.
+  const [profileIncomplete, setProfileIncomplete] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    getLandlordProfile()
+      .then(profile => { if (!cancelled) setProfileIncomplete(!isLandlordProfileComplete(profile)) })
+      .catch(() => { /* a failed load is caught again before sending */ })
+    return () => { cancelled = true }
+  }, [])
 
   useEffect(() => {
     if (propertyId && schoolYear) return
@@ -218,19 +230,37 @@ export default function ContractNewPage() {
     }
   }
 
-  function handleBack() {
-    if (currentStep === 1) {
-      const hasInput = students.some(student => JSON.stringify(student) !== JSON.stringify(emptyStudent()))
-      if (hasInput && !window.confirm('Je ingevulde gegevens gaan verloren. Toch teruggaan?')) return
-      navigate(-1)
-      return
+  // Back (button, gesture or browser) goes one step back; on step 1 it leaves after a confirm if anything was typed.
+  useWizardBack(() => {
+    if (currentStep > 1) {
+      setCurrentStep(previous => (previous - 1) as WizardStep)
+      return false
     }
+    const hasInput = students.some(student => JSON.stringify(student) !== JSON.stringify(emptyStudent()))
+    return !hasInput || window.confirm('Je ingevulde gegevens gaan verloren. Toch teruggaan?')
+  }, () => navigate('/', { replace: true }))
 
-    setCurrentStep(previous => (previous - 1) as WizardStep)
+  function handleBack() {
+    window.history.back()
+  }
+
+  if (profileIncomplete) {
+    return (
+      <div className="flex h-[100dvh] flex-col items-center justify-center gap-4 p-6 text-center">
+        <h1 className="text-lg font-bold text-slate-900">Vul eerst je verhuurdersprofiel aan</h1>
+        <p className="max-w-sm text-sm text-slate-600">Je naam, adres en rekeningnummer komen in elk contract. Vul ze één keer in, daarna maak je hier je contract.</p>
+        <button type="button" onClick={() => navigate('/account', { state: { from: 'dashboard' } })} className="btn-primary min-h-11 px-5 text-sm">
+          Profiel invullen
+        </button>
+        <button type="button" onClick={() => navigate('/')} className="min-h-11 text-sm font-semibold text-slate-600 hover:underline">
+          Terug naar overzicht
+        </button>
+      </div>
+    )
   }
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden">
+    <div className="flex h-[100dvh] flex-col overflow-hidden pb-[env(safe-area-inset-bottom)]">
       <WizardLayout
         steps={WIZARD_STEPS}
         currentStep={currentStep}

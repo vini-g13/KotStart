@@ -45,7 +45,32 @@ export default function SignatureModal({ tenantLabels, onConfirm, onClose }: Sig
       padRefs.current[key] = pad
       created.push(pad)
     }
-    return () => created.forEach(pad => pad.off())
+
+    // Turning the phone (often done to sign in landscape) changes the canvas size; without resizing the
+    // drawing buffer, the line lands away from the finger and stretches. Keep what was drawn.
+    function resize() {
+      for (const [key, canvas] of entries) {
+        const pad = padRefs.current[key]
+        if (!canvas || !pad) continue
+        const ratio = Math.max(window.devicePixelRatio || 1, 1)
+        const width = canvas.offsetWidth * ratio
+        const height = canvas.offsetHeight * ratio
+        if (canvas.width === width && canvas.height === height) continue
+        const strokes = pad.toData()
+        canvas.width = width
+        canvas.height = height
+        canvas.getContext('2d')?.scale(ratio, ratio)
+        pad.clear()
+        pad.fromData(strokes)
+      }
+    }
+    window.addEventListener('resize', resize)
+    window.addEventListener('orientationchange', resize)
+    return () => {
+      window.removeEventListener('resize', resize)
+      window.removeEventListener('orientationchange', resize)
+      created.forEach(pad => pad.off())
+    }
   }, [hasSecond])
 
   function handleClear(key: PadKey) {
