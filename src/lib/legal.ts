@@ -9,12 +9,16 @@ export const OPERATOR: { name: string | null; address: string | null; enterprise
   email: 'contact@kotstart.be',
 }
 
+import { formatIsoDate } from './format'
+
+/** Stored as ISO (registrations keep it in their metadata); shown to people as dd-mm-jjjj. */
 export const LEGAL_VERSION = '2026-12-01'
+export const LEGAL_VERSION_LABEL = formatIsoDate(LEGAL_VERSION)
 
 /** Upper bound the contract (Art. 19) and the cleanup reminder use for tenant data after the lease ends. */
 export const TENANT_RETENTION_YEARS = 5
 /** Days after which a delegated inspection the landlord never reviewed is cleared (see cron migration). */
-export const UNREVIEWED_SUBMISSION_DAYS = 60
+export const UNREVIEWED_SUBMISSION_DAYS = 30
 export const isOperatorComplete = Object.values(OPERATOR).every(Boolean)
 export const operatorValue = (value: string | null) => value ?? '[nog in te vullen]'
 
@@ -116,7 +120,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
   },
   {
     title: 'Wijzigingen',
-    paragraphs: [`Passen we deze verklaring wezenlijk aan, dan laten we dat vooraf weten in de app of per e-mail. Versie van ${LEGAL_VERSION}.`],
+    paragraphs: [`Passen we deze verklaring wezenlijk aan, dan laten we dat vooraf weten in de app of per e-mail. Versie van ${LEGAL_VERSION_LABEL}.`],
   },
 ]
 
@@ -183,7 +187,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
   {
     title: 'Toepasselijk recht',
     paragraphs: [
-      `Het Belgisch recht is van toepassing. Geschillen behoren tot de bevoegdheid van de rechtbanken van het arrondissement van onze zetel; ben je consument, dan kun je ook terecht bij de rechter van je woonplaats. Versie van ${LEGAL_VERSION}.`,
+      `Het Belgisch recht is van toepassing. Geschillen behoren tot de bevoegdheid van de rechtbanken van het arrondissement van onze zetel; ben je consument, dan kun je ook terecht bij de rechter van je woonplaats. Versie van ${LEGAL_VERSION_LABEL}.`,
     ],
   },
 ]

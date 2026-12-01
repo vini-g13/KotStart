@@ -64,3 +64,14 @@ describe('huurcontract informeert de huurder (art. 13 AVG)', () => {
     expect(html).toContain('Art. 20. SLOTBEPALINGEN')
   })
 })
+
+describe('datumweergave', () => {
+  it('toont ISO-datums als dag-maand-jaar', async () => {
+    const { formatIsoDate } = await import('../lib/format')
+    const { LEGAL_VERSION_LABEL } = await import('../lib/legal')
+    expect(formatIsoDate('2026-12-01')).toBe('01-12-2026')
+    expect(formatIsoDate('2026-12-01T10:00:00.000Z')).toBe('01-12-2026')
+    expect(formatIsoDate('geen datum')).toBe('geen datum')
+    expect(LEGAL_VERSION_LABEL).toMatch(/^\d{2}-\d{2}-\d{4}$/)
+  })
+})

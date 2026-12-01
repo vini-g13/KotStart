@@ -3,7 +3,7 @@
 --
 -- 1. email_send_log: enkel nodig voor de uurlimiet. Tot nu werd het alleen opgeruimd als dezelfde verhuurder
 --    opnieuw mailde, dus wie stopte met mailen hield zijn regels voor altijd.
--- 2. inspection_tokens 'submitted' die de verhuurder na 60 dagen nog niet beoordeelde: de inzending van de
+-- 2. inspection_tokens 'submitted' die de verhuurder na 30 dagen nog niet beoordeelde: de inzending van de
 --    student (items en foto's als base64) gaat weg. De verhuurder kan daarna een nieuwe link sturen.
 -- 3. inspection_tokens 'pending' die al 30 dagen verlopen zijn: bevatten geen studentgegevens, maar hebben geen nut meer.
 
@@ -19,7 +19,7 @@ begin
 
   delete from public.inspection_tokens
    where status = 'submitted'
-     and submitted_at < now() - interval '60 days';
+     and submitted_at < now() - interval '30 days';
 
   delete from public.inspection_tokens
    where status = 'pending'

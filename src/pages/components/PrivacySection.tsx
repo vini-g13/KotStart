@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Download, Trash2 } from 'lucide-react'
 import { deleteAccount, exportMyData } from '../../lib/data'
 import { useAuth } from '../../contexts/AuthContext'
+import { formatIsoDate } from '../../lib/format'
 
 const CONFIRM_WORD = 'VERWIJDER'
 
@@ -23,7 +24,7 @@ export default function PrivacySection() {
       const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }))
       const a = document.createElement('a')
       a.href = url
-      a.download = `kotstart-gegevens-${new Date().toISOString().slice(0, 10)}.json`
+      a.download = `kotstart-gegevens-${formatIsoDate(new Date().toISOString())}.json`
       a.click()
       URL.revokeObjectURL(url)
     } catch {

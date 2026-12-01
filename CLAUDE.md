@@ -216,7 +216,7 @@ npm test           # watch mode
 ```
 
 - **Framework**: Vitest + Testing Library + jest-dom
-- **39 test files** in `src/__tests__/`, **279 tests** — all passing
+- **39 test files** in `src/__tests__/`, **280 tests** — all passing
 - `src/test-setup.ts` registers jest-dom matchers globally
 
 ---

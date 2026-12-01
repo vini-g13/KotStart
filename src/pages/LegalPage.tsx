@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { isOperatorComplete, LEGAL_VERSION, PRIVACY_SECTIONS, TERMS_SECTIONS } from '../lib/legal'
+import { isOperatorComplete, LEGAL_VERSION_LABEL, PRIVACY_SECTIONS, TERMS_SECTIONS } from '../lib/legal'
 
 const DOCS = {
   privacy: { title: 'Privacyverklaring', sections: PRIVACY_SECTIONS, other: { to: '/voorwaarden', label: 'Voorwaarden' } },
@@ -16,7 +16,7 @@ export default function LegalPage({ doc }: { doc: keyof typeof DOCS }) {
       </Link>
       <article className="glass mt-3 rounded-3xl p-6 sm:p-8">
         <h1 className="text-3xl font-bold text-slate-900">{title}</h1>
-        <p className="mt-1 text-sm text-slate-500">Versie van {LEGAL_VERSION}</p>
+        <p className="mt-1 text-sm text-slate-500">Versie van {LEGAL_VERSION_LABEL}</p>
         {!isOperatorComplete && (
           <p role="note" className="mt-4 rounded-xl bg-amber-50 px-3 py-2.5 text-sm font-semibold text-amber-800">
             Concept: de gegevens van de uitbater worden nog aangevuld.
